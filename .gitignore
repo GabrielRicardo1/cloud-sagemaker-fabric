@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+.DS_Store
+Thumbs.db
+desktop.ini
+.pytest_cache/
+modelos/
+*.joblib
+*.pkl
+.env
+.aws/
+*.pem
+credentials*
+config.json
