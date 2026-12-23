@@ -68,13 +68,13 @@ select, input[type="number"] {
 }
 input[type="number"] { width: 100%; text-align: right; }
 .grade { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 18px; align-items: start; }
-@media (max-width: 860px) { .grade { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { .grade { grid-template-columns: minmax(0, 1fr); } }
 .cartao { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
-.premissas fieldset { border: 0; padding: 0; margin: 0 0 14px; }
+.premissas fieldset { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
 .premissas legend { font-weight: 600; font-size: 13px; margin-bottom: 6px; }
-.campo { display: grid; grid-template-columns: 1fr 96px; gap: 8px; align-items: center; margin: 6px 0; }
+.campo { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 8px; align-items: center; margin: 6px 0; }
 .campo span { font-size: 13px; }
-.campo em { display: block; font-style: normal; color: var(--text-secondary); font-size: 12px; }
+.campo em { display: block; overflow-wrap: anywhere; font-style: normal; color: var(--text-secondary); font-size: 12px; }
 .campo.mudou span::after { content: " (" attr(data-alterado) ")"; color: var(--accent); font-size: 12px; }
 button.leve {
   font: inherit; font-size: 13px; background: none; color: var(--accent);
@@ -94,6 +94,7 @@ h2 { font-size: 15px; margin: 0 0 10px; }
 .legenda { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; }
 .legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
 .legenda b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.rolagem { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 th { text-align: left; font-weight: 600; color: var(--text-secondary); font-size: 12px; border-bottom: 1px solid var(--border); padding: 6px 8px; }
 td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -170,10 +171,10 @@ td.fora { color: var(--warn-text); }
 
       <div class="cartao">
         <h2 data-i18n="tabela.titulo">Item a item</h2>
-        <table>
+        <div class="rolagem"><table>
           <thead><tr><th data-i18n="tabela.item">Item</th><th class="n" data-i18n="tabela.quantidade">Quantidade</th><th class="n" data-i18n="tabela.preco">Preço unitário</th><th class="n" data-i18n="tabela.custo">US$ por mês</th></tr></thead>
           <tbody id="linhas"></tbody>
-        </table>
+        </table></div>
       </div>
     </div>
   </div>
