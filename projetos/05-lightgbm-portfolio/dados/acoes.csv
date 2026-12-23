@@ -1,0 +1,82 @@
+ticker,nome,setor,subsetor
+ABCB4,ABC BRASIL,Financeiro,Bancos
+ABEV3,AMBEV S/A,Consumo não cíclico,Bebidas
+ALOS3,ALLOS,Financeiro,Exploração de imóveis
+ASAI3,ASSAI,Consumo não cíclico,Comércio e distribuição
+AXIA3,AXIA ENERGIA,Utilidade pública,Energia elétrica
+AZZA3,AZZAS 2154,Consumo cíclico,Comércio
+B3SA3,B3,Financeiro,Serviços financeiros
+BBAS3,BRASIL,Financeiro,Bancos
+BBDC4,BRADESCO,Financeiro,Bancos
+BBSE3,BBSEGURIDADE,Financeiro,Seguros
+BEEF3,MINERVA,Consumo não cíclico,Alimentos processados
+BHIA3,CASAS BAHIA,Consumo cíclico,Comércio
+BPAC11,BTGP BANCO,Financeiro,Bancos
+BRAP4,BRADESPAR,Materiais básicos,Mineração
+BRKM5,BRASKEM,Materiais básicos,Químicos
+CMIG4,CEMIG,Utilidade pública,Energia elétrica
+CMIN3,CSNMINERACAO,Materiais básicos,Mineração
+COGN3,COGNA ON,Consumo cíclico,Educação
+CPFE3,CPFL ENERGIA,Utilidade pública,Energia elétrica
+CPLE3,COPEL,Utilidade pública,Energia elétrica
+CSAN3,COSAN,"Petróleo, gás e biocombustíveis",Distribuição de combustíveis
+CSMG3,COPASA,Utilidade pública,Saneamento
+CSNA3,SID NACIONAL,Materiais básicos,Siderurgia
+CURY3,CURY S/A,Consumo cíclico,Construção civil
+CXSE3,CAIXA SEGURI,Financeiro,Seguros
+CYRE3,CYRELA REALT,Consumo cíclico,Construção civil
+DIRR3,DIRECIONAL,Consumo cíclico,Construção civil
+ECOR3,ECORODOVIAS,Bens industriais,Transporte
+EGIE3,ENGIE BRASIL,Utilidade pública,Energia elétrica
+EMBJ3,EMBRAER,Bens industriais,Material aeronáutico
+ENGI11,ENERGISA,Utilidade pública,Energia elétrica
+EQTL3,EQUATORIAL,Utilidade pública,Energia elétrica
+EZTC3,EZTEC,Consumo cíclico,Construção civil
+FLRY3,FLEURY,Saúde,Serviços médicos
+GGBR4,GERDAU,Materiais básicos,Siderurgia
+GOAU4,GERDAU MET,Materiais básicos,Siderurgia
+GRND3,GRENDENE,Consumo cíclico,Tecidos e calçados
+HAPV3,HAPVIDA,Saúde,Serviços médicos
+HYPE3,HYPERA,Saúde,Medicamentos
+IGTI11,IGUATEMI S.A,Financeiro,Exploração de imóveis
+IRBR3,IRBBRASIL RE,Financeiro,Seguros
+ITSA4,ITAUSA,Financeiro,Holdings
+ITUB4,ITAUUNIBANCO,Financeiro,Bancos
+KLBN11,KLABIN S/A,Materiais básicos,Papel e celulose
+LREN3,LOJAS RENNER,Consumo cíclico,Comércio
+LWSA3,LWSA,Tecnologia da informação,Programas e serviços
+MBRF3,MARFRIG,Consumo não cíclico,Alimentos processados
+MGLU3,MAGAZ LUIZA,Consumo cíclico,Comércio
+MOTV3,MOTIVA SA,Bens industriais,Transporte
+MRVE3,MRV,Consumo cíclico,Construção civil
+MULT3,MULTIPLAN,Financeiro,Exploração de imóveis
+NATU3,NATURA,Consumo não cíclico,Produtos de uso pessoal
+PETR3,PETROBRAS,"Petróleo, gás e biocombustíveis",Exploração e refino
+PETR4,PETROBRAS,"Petróleo, gás e biocombustíveis",Exploração e refino
+POMO4,MARCOPOLO,Bens industriais,Material de transporte
+PRIO3,PRIO,"Petróleo, gás e biocombustíveis",Exploração e refino
+PSSA3,PORTO SEGURO,Financeiro,Seguros
+RADL3,RAIADROGASIL,Saúde,Comércio e distribuição
+RAIL3,RUMO S.A.,Bens industriais,Transporte
+RAPT4,RANDON PART,Bens industriais,Material de transporte
+RDOR3,REDE D OR,Saúde,Serviços médicos
+RECV3,PETRORECSA,"Petróleo, gás e biocombustíveis",Exploração e refino
+RENT3,LOCALIZA,Consumo cíclico,Aluguel de carros
+SANB11,SANTANDER BR,Financeiro,Bancos
+SAPR11,SANEPAR,Utilidade pública,Saneamento
+SBSP3,SABESP,Utilidade pública,Saneamento
+SLCE3,SLC AGRICOLA,Consumo não cíclico,Agropecuária
+SMTO3,SAO MARTINHO,Consumo não cíclico,Agropecuária
+SUZB3,SUZANO S.A.,Materiais básicos,Papel e celulose
+TAEE11,TAESA,Utilidade pública,Energia elétrica
+TIMS3,TIM,Comunicações,Telecomunicações
+TOTS3,TOTVS,Tecnologia da informação,Programas e serviços
+TUPY3,TUPY,Bens industriais,Material de transporte
+UGPA3,ULTRAPAR,"Petróleo, gás e biocombustíveis",Distribuição de combustíveis
+USIM5,USIMINAS,Materiais básicos,Siderurgia
+VALE3,VALE,Materiais básicos,Mineração
+VBBR3,VIBRA,"Petróleo, gás e biocombustíveis",Distribuição de combustíveis
+VIVA3,VIVARA S.A.,Consumo cíclico,Comércio
+VIVT3,TELEF BRASIL,Comunicações,Telecomunicações
+WEGE3,WEG,Bens industriais,Máquinas e equipamentos
+YDUQ3,YDUQS PART,Consumo cíclico,Educação

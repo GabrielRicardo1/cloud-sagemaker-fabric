@@ -10,5 +10,6 @@ pyiceberg[sql-sqlite,pyarrow]
 duckdb
 openpyxl
 mlflow
+lightgbm
 jupyter
 pytest

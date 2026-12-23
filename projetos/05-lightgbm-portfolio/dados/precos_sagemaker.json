@@ -1,0 +1,34 @@
+{
+  "fonte": "https://pricing.us-east-1.amazonaws.com",
+  "itens": {
+    "us-east-1": {
+      "treino ml.m5.12xlarge": {
+        "usd_hora": 2.765,
+        "sku": "7VY7J2XVQM5RCECZ"
+      },
+      "endpoint ml.m5.xlarge": {
+        "usd_hora": 0.23,
+        "sku": "JDZQJFUVUR8SUWHS"
+      },
+      "treino ml.m5.xlarge": {
+        "usd_hora": 0.23,
+        "sku": "GW8NMG7QHEN6CFRX"
+      }
+    },
+    "sa-east-1": {
+      "treino ml.m5.12xlarge": {
+        "usd_hora": 4.406,
+        "sku": "HJA7METZCJY2J6YM"
+      },
+      "endpoint ml.m5.xlarge": {
+        "usd_hora": 0.367,
+        "sku": "9NR5MKFDWF6QDD33"
+      },
+      "treino ml.m5.xlarge": {
+        "usd_hora": 0.367,
+        "sku": "FKD7HQMX5TMZ4YCM"
+      }
+    }
+  },
+  "publicacao": "2026-12-22T21:31:28Z"
+}
