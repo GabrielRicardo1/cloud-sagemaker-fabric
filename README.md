@@ -11,8 +11,12 @@ Mesmo método dos outros cursos, agora com treino e deploy na nuvem. Nenhum proj
 | # | projeto | técnicas | o que saiu dele |
 |---|---|---|---|
 | 1 | [Planejamento, design e orçamento de arquitetura](projetos/01-orcamento-arquitetura) | Price List API, preço por faixa, Savings Plans, S3, Glue, Athena, QuickSight, Kinesis, SageMaker, Redshift Serverless, EMR Serverless, OpenSearch, Bedrock, análise de sensibilidade | Três cenários orçados com preços reais da AWS e uma [calculadora](projetos/01-orcamento-arquitetura/calculadora/index.html) para mudar qualquer premissa. No pequeno, 88% é licença de BI; no grande, 80% é o endpoint de GPU, e o mesmo Llama 70B no Bedrock sai 24 vezes mais barato no volume do cenário. Para o endpoint empatar, cada instância teria que servir 7.900 tokens por segundo sem parar. |
+| 2 | [Busca de hiperparâmetros de um XGBoost](projetos/02-hpo-xgboost-vinho) | XGBoost, busca bayesiana (Optuna no lugar do HyperparameterTuner), validação cruzada aninhada, vazamento por linhas repetidas, leitura segura de pickle | Os 28 jobs de busca do curso no SageMaker não ganham do XGBoost padrão (MSE 0,452 contra 0,451). 26% do teste é cópia exata do treino, e a validação com cópias faz a busca escolher a árvore mais funda e prometer RMSE de 0,62 quando o erro real é 0,71. Sem vazamento, a busca ganha do padrão por 0,03. O modelo que vem no material não é o do notebook. |
+| 3 | [Limpeza de dados com SageMaker Processing e Docker](projetos/03-limpeza-processing) | SageMaker Processing via boto3, IAM, S3, Docker, moto, contrato /opt/ml/processing, imputação | O job roda local e no CI com o mesmo arranjo de pastas que o SageMaker monta no container, e a preparação da conta é testada contra uma AWS simulada. Testando apareceram duas falhas do script de configuração do curso: o bucket não é criado em us-east-1, e uma execução interrompida deixa a role sem permissão. O job custaria menos de meio centavo de dólar; o que pesa é esperar a instância subir. |
 
 ![Composição do custo nos três cenários do projeto 1](projetos/01-orcamento-arquitetura/figuras/custo-por-camada.png)
+
+![Viés da busca de hiperparâmetros no projeto 2](projetos/02-hpo-xgboost-vinho/figuras/vies-da-busca.png)
 
 ## Como rodar
 

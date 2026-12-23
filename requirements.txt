@@ -2,5 +2,9 @@ numpy
 pandas
 scikit-learn
 matplotlib
+xgboost
+optuna
+boto3
+moto[s3,iam,sts,sagemaker]
 jupyter
 pytest
