@@ -6,5 +6,7 @@ xgboost
 optuna
 boto3
 moto[s3,iam,sts,sagemaker]
+pyiceberg[sql-sqlite,pyarrow]
+duckdb
 jupyter
 pytest
