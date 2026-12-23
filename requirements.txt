@@ -9,5 +9,6 @@ moto[s3,iam,sts,sagemaker]
 pyiceberg[sql-sqlite,pyarrow]
 duckdb
 openpyxl
+mlflow
 jupyter
 pytest
