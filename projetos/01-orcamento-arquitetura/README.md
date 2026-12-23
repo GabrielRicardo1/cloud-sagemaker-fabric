@@ -6,7 +6,7 @@ No curso as estimativas são montadas à mão na AWS Calculator. Aqui elas saem 
 
 - os preços vêm da [Price List API](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json) pública da AWS, que não exige conta, com SKU e data de publicação de cada item, para a Virgínia (us-east-1) e São Paulo (sa-east-1), mais as taxas de Savings Plan do SageMaker;
 - cada cenário é uma lista de premissas em [`cenarios.json`](cenarios.json), e toda linha de custo é preço x produto de premissas;
-- a mesma conta roda em Python e em JavaScript, numa **[calculadora](calculadora/index.html)** em que dá para trocar qualquer premissa, a região, o compromisso e o câmbio (um teste confere que as duas dão o mesmo resultado).
+- a mesma conta roda em Python e em JavaScript, numa **[calculadora](https://gabrielricardo1.github.io/cloud-sagemaker-fabric/projetos/01-orcamento-arquitetura/calculadora/)** em que dá para trocar qualquer premissa, a região, o compromisso e o câmbio (um teste confere que as duas dão o mesmo resultado).
 
 ![Composição do custo nos três cenários](figuras/custo-por-camada.png)
 
