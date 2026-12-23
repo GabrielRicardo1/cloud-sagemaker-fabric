@@ -1,0 +1,3 @@
+# SDKs de nuvem: só para rodar a parte do curso que vai para a AWS (não precisa para os testes)
+boto3
+sagemaker

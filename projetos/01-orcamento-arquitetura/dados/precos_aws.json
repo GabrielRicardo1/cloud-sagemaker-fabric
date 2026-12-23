@@ -1,0 +1,1149 @@
+{
+ "gerado_em": "2026-12-23",
+ "fonte": "https://pricing.us-east-1.amazonaws.com",
+ "regioes": {
+  "us-east-1": "Norte da Virgínia",
+  "sa-east-1": "São Paulo"
+ },
+ "itens": {
+  "s3_standard": {
+   "servico": "AmazonS3",
+   "usagetype": "TimedStorage-ByteHrs",
+   "unidade": "GB-Mo",
+   "us-east-1": {
+    "sku": "WP9ANXZGBYYSGJEA",
+    "descricao": "$0.023 per GB - first 50 TB / month of storage used",
+    "faixas": [
+     [
+      0.0,
+      51200.0,
+      0.023
+     ],
+     [
+      51200.0,
+      512000.0,
+      0.022
+     ],
+     [
+      512000.0,
+      null,
+      0.021
+     ]
+    ]
+   },
+   "sa-east-1": {
+    "sku": "ZNX83R5ZU4NXKACG",
+    "descricao": "$0.0405 per GB - first 50 TB / month of storage used",
+    "faixas": [
+     [
+      0.0,
+      51200.0,
+      0.0405
+     ],
+     [
+      51200.0,
+      512000.0,
+      0.039
+     ],
+     [
+      512000.0,
+      null,
+      0.037
+     ]
+    ]
+   }
+  },
+  "s3_ia": {
+   "servico": "AmazonS3",
+   "usagetype": "TimedStorage-SIA-ByteHrs",
+   "unidade": "GB-Mo",
+   "us-east-1": {
+    "sku": "379GYJUQ5WFBUYGM",
+    "descricao": "$0.0125 per GB-Month of storage used in Standard-Infrequent Access",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.0125
+     ]
+    ]
+   },
+   "sa-east-1": {
+    "sku": "JX8EJ6EW8U55EW87",
+    "descricao": "$0.0221 per GB-Month of storage used in Standard-Infrequent Access",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.0221
+     ]
+    ]
+   }
+  },
+  "s3_glacier_ir": {
+   "servico": "AmazonS3",
+   "usagetype": "TimedStorage-GIR-ByteHrs",
+   "unidade": "GB-Mo",
+   "us-east-1": {
+    "sku": "NMJQ7TNW84EMBGZM",
+    "descricao": "$0.004 per GB-Month of storage used in Glacier Instant Retrieval",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.004
+     ]
+    ]
+   },
+   "sa-east-1": {
+    "sku": "XFR2MVHBGWZ9MK9U",
+    "descricao": "$0.0083 per GB-Month of storage used in Glacier Instant Retrieval",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.0083
+     ]
+    ]
+   }
+  },
+  "s3_put": {
+   "servico": "AmazonS3",
+   "usagetype": "Requests-Tier1",
+   "unidade": "Requests",
+   "us-east-1": {
+    "sku": "E9YHNFENF4XQBZR6",
+    "descricao": "$0.005 per 1,000 PUT, COPY, POST, or LIST requests",
+    "faixas": [
+     [
+      0.0,
+      null,
+      5e-06
+     ]
+    ]
+   },
+   "sa-east-1": {
+    "sku": "EFD42GHQBGKAPBHU",
+    "descricao": "$0.007 per 1,000 PUT, COPY, POST, or LIST requests",
+    "faixas": [
+     [
+      0.0,
+      null,
+      7e-06
+     ]
+    ]
+   }
+  },
+  "s3_get": {
+   "servico": "AmazonS3",
+   "usagetype": "Requests-Tier2",
+   "unidade": "Requests",
+   "us-east-1": {
+    "sku": "ZWQ6Q48CRJXX4FXE",
+    "descricao": "$0.004 per 10,000 GET and all other requests",
+    "faixas": [
+     [
+      0.0,
+      null,
+      4e-07
+     ]
+    ]
+   },
+   "sa-east-1": {
+    "sku": "BRDE588JVSNAD298",
+    "descricao": "$0.0056 per 10,000 GET and all other requests",
+    "faixas": [
+     [
+      0.0,
+      null,
+      5.6e-07
+     ]
+    ]
+   }
+  },
+  "glue_etl": {
+   "servico": "AWSGlue",
+   "usagetype": "ETL-DPU-Hour",
+   "unidade": "DPU-Hour",
+   "us-east-1": {
+    "sku": "CXGYW3G8GS2SN9UG",
+    "descricao": "$0.44 per Data Processing Unit-Hour for AWS Glue ETL job",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.44
+     ]
+    ]
+   },
+   "sa-east-1": {
+    "sku": "HKVSWY3QE4VN4D6E",
+    "descricao": "$0.69 per Data Processing Unit-Hour for AWS Glue ETL job",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.69
+     ]
+    ]
+   }
+  },
+  "glue_crawler": {
+   "servico": "AWSGlue",
+   "usagetype": "Crawler-DPU-Hour",
+   "unidade": "DPU-Hour",
+   "us-east-1": {
+    "sku": "7TBP5C45D3X75RCH",
+    "descricao": "$0.44 per Data Processing Unit-Hour for AWS Glue crawler",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.44
+     ]
+    ]
+   },
+   "sa-east-1": {
+    "sku": "RPBPVQMETX2CYCXP",
+    "descricao": "$0.69 per Data Processing Unit-Hour for AWS Glue crawler",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.69
+     ]
+    ]
+   }
+  },
+  "athena_tb": {
+   "servico": "AmazonAthena",
+   "usagetype": "DataScannedInTB",
+   "unidade": "Terabytes",
+   "us-east-1": {
+    "sku": "B6WHE3FUNCDQVVX4",
+    "descricao": "5.00 USD per Terabytes for DataScannedInTB in US East (N. Virginia)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      5.0
+     ]
+    ]
+   },
+   "sa-east-1": {
+    "sku": "7WNS6XGWHAMEK4ZQ",
+    "descricao": "9.00 USD per Terabytes for DataScannedInTB in South America (Sao Paulo)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      9.0
+     ]
+    ]
+   }
+  },
+  "qs_author": {
+   "servico": "AmazonQuickSight",
+   "usagetype": "Author-Pro-Enterprise-Month",
+   "unidade": "User",
+   "us-east-1": {
+    "sku": "NWBHWA6ZYWY3XSPZ",
+    "descricao": "$40.00 per User for QuickSight Enterprise Edition Author Pro in US East (N. Virginia) (us-east-1)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      40.0
+     ]
+    ]
+   },
+   "sa-east-1": {
+    "sku": "Q8F6CK2FN2YBCKBR",
+    "descricao": "$40.00 per User for QuickSight Enterprise Edition Author Pro in South America (Sao Paulo) (sa-east-1)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      40.0
+     ]
+    ]
+   }
+  },
+  "qs_reader": {
+   "servico": "AmazonQuickSight",
+   "usagetype": "Reader-Enterprise-Month",
+   "unidade": "User",
+   "us-east-1": {
+    "sku": "B23WCNJ3RN5TAJRH",
+    "descricao": "QuickSight Enterprise Edition Reader - US East (N. Virginia) (us-east-1)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      3.0
+     ]
+    ]
+   },
+   "sa-east-1": {
+    "sku": "3MHD5BSCRJ5D3HBC",
+    "descricao": "QuickSight Enterprise Edition Reader - South America (Sao Paulo) (sa-east-1)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      3.0
+     ]
+    ]
+   }
+  },
+  "qs_spice": {
+   "servico": "AmazonQuickSight",
+   "usagetype": "QS-Enterprise-SPICE",
+   "unidade": "GB-Mo",
+   "us-east-1": {
+    "sku": "R8PKSKFCHES8YSKK",
+    "descricao": "QuickSight Provisioned Enterprise SPICE Capacity in us-east-1",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.38
+     ]
+    ]
+   },
+   "sa-east-1": {
+    "sku": "ZUNJRESA6MB8GAHQ",
+    "descricao": "USD0.38 per GB-Mo for QS-Enterprise-SPICE in South America (Sao Paulo)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.38
+     ]
+    ]
+   }
+  },
+  "cw_logs": {
+   "servico": "AmazonCloudWatch",
+   "usagetype": "DataProcessing-Bytes",
+   "unidade": "GB",
+   "us-east-1": {
+    "sku": "S8QGXX5R2BKKMDSJ",
+    "descricao": "$0.50 per GB custom log data ingested in Standard log class - US East (Northern Virginia)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.5
+     ]
+    ]
+   },
+   "sa-east-1": {
+    "sku": "AW4EB5RGNN8S75Q8",
+    "descricao": "$0.90 per GB custom log data ingested in Standard log class - South America (Sao Paulo)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.9
+     ]
+    ]
+   }
+  },
+  "secrets": {
+   "servico": "AWSSecretsManager",
+   "usagetype": "AWSSecretsManager-Secrets",
+   "unidade": "Secrets",
+   "us-east-1": {
+    "sku": "BJ3PQ9BYGU6P632F",
+    "descricao": "$0.40 per Secret",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.4
+     ]
+    ]
+   },
+   "sa-east-1": {
+    "sku": "ZXGGBMZPUVET5XER",
+    "descricao": "$0.40 per Secret",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.4
+     ]
+    ]
+   }
+  },
+  "kinesis_hora": {
+   "servico": "AmazonKinesis",
+   "usagetype": "OnDemand-StreamHour",
+   "unidade": "StreamHr",
+   "us-east-1": {
+    "sku": "S69RFKAH58MYJ6TF",
+    "descricao": "0.04 per Stream Hour Used",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.04
+     ]
+    ]
+   },
+   "sa-east-1": {
+    "sku": "7B95RP5WTTZCCW57",
+    "descricao": "0.08 per Stream Hour Used",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.08
+     ]
+    ]
+   }
+  },
+  "kinesis_entrada": {
+   "servico": "AmazonKinesis",
+   "usagetype": "OnDemand-BilledIncomingBytes",
+   "unidade": "GB",
+   "us-east-1": {
+    "sku": "826E7FJQWVKN3CBH",
+    "descricao": "0.08 per GB of data written",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.08
+     ]
+    ]
+   },
+   "sa-east-1": {
+    "sku": "HJM2DJDXAJ3BV2RY",
+    "descricao": "0.16 per GB of data written",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.16
+     ]
+    ]
+   }
+  },
+  "kinesis_leitura": {
+   "servico": "AmazonKinesis",
+   "usagetype": "OnDemand-BilledOutgoingBytes",
+   "unidade": "GB",
+   "us-east-1": {
+    "sku": "PNHYMNK9TM59MTU8",
+    "descricao": "0.04 per GB of data read using GetRecords Consumer",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.04
+     ]
+    ]
+   },
+   "sa-east-1": {
+    "sku": "99AXBAM9RDWV76WY",
+    "descricao": "0.08 per GB of data read using GetRecords Consumer",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.08
+     ]
+    ]
+   }
+  },
+  "firehose_kds": {
+   "servico": "AmazonKinesisFirehose",
+   "usagetype": "StreamsSourceBilledBytes",
+   "unidade": "GB",
+   "us-east-1": {
+    "sku": "9HMQK22ZQCCJWFF6",
+    "descricao": "Tier 1 $0.029 per GB of data read from Kinesis Data Streams",
+    "faixas": [
+     [
+      0.0,
+      512000.0,
+      0.029
+     ],
+     [
+      512000.0,
+      2048000.0,
+      0.025
+     ],
+     [
+      2048000.0,
+      null,
+      0.02
+     ]
+    ]
+   },
+   "sa-east-1": {
+    "sku": "A4MYSCCVQGDJ5CK4",
+    "descricao": "Tier 1 $0.058 per GB of data read from Kinesis Data Streams",
+    "faixas": [
+     [
+      0.0,
+      512000.0,
+      0.058
+     ],
+     [
+      512000.0,
+      2048000.0,
+      0.05
+     ],
+     [
+      2048000.0,
+      null,
+      0.04
+     ]
+    ]
+   }
+  },
+  "firehose_parquet": {
+   "servico": "AmazonKinesisFirehose",
+   "usagetype": "DFCBilledBytes",
+   "unidade": "GB",
+   "us-east-1": {
+    "sku": "MHBWEUY8DCMVQ66Y",
+    "descricao": "$0.018 per GB of data format conversion",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.018
+     ]
+    ]
+   },
+   "sa-east-1": {
+    "sku": "R8DPDV7DP5AS43ZM",
+    "descricao": "$0.035 per GB of data format conversion",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.035
+     ]
+    ]
+   }
+  },
+  "lambda_gbs": {
+   "servico": "AWSLambda",
+   "usagetype": "Lambda-GB-Second",
+   "unidade": "Lambda-GB-Second",
+   "us-east-1": {
+    "sku": "TG3M4CAGBA3NYQBH",
+    "descricao": "AWS Lambda - Total Compute - US East (Northern Virginia)-Tier-1",
+    "faixas": [
+     [
+      0.0,
+      6000000000.0,
+      1.66667e-05
+     ],
+     [
+      6000000000.0,
+      15000000000.0,
+      1.5e-05
+     ],
+     [
+      15000000000.0,
+      null,
+      1.33334e-05
+     ]
+    ]
+   },
+   "sa-east-1": {
+    "sku": "JNXN2GCNDMDR7JAF",
+    "descricao": "AWS Lambda - Total Compute - South America (Sao Paulo)-Tier-1",
+    "faixas": [
+     [
+      0.0,
+      6000000000.0,
+      1.66667e-05
+     ],
+     [
+      6000000000.0,
+      15000000000.0,
+      1.5e-05
+     ],
+     [
+      15000000000.0,
+      null,
+      1.33334e-05
+     ]
+    ]
+   }
+  },
+  "lambda_req": {
+   "servico": "AWSLambda",
+   "usagetype": "Request",
+   "unidade": "Request",
+   "us-east-1": {
+    "sku": "GU2ZS9HVP6QTQ7KE",
+    "descricao": "AWS Lambda - Total Requests - US East (Northern Virginia)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      2e-07
+     ]
+    ]
+   },
+   "sa-east-1": {
+    "sku": "7TZ969MZND3Z6HD7",
+    "descricao": "AWS Lambda - Total Requests - South America (Sao Paulo)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      2e-07
+     ]
+    ]
+   }
+  },
+  "apigw_http": {
+   "servico": "AmazonApiGateway",
+   "usagetype": "ApiGatewayHttpRequest",
+   "unidade": "Requests",
+   "us-east-1": {
+    "sku": "FC2TWT2UEPTBKVBX",
+    "descricao": "$1/million requests - API Gateway HTTP API (first 300 million)",
+    "faixas": [
+     [
+      0.0,
+      300000000.0,
+      1e-06
+     ],
+     [
+      300000000.0,
+      null,
+      9e-07
+     ]
+    ]
+   },
+   "sa-east-1": {
+    "sku": "V7XMXXZ5Y2XE2WK9",
+    "descricao": "$1.59/million requests - API Gateway HTTP API (first 300 million)",
+    "faixas": [
+     [
+      0.0,
+      300000000.0,
+      1.59e-06
+     ],
+     [
+      300000000.0,
+      null,
+      1.43e-06
+     ]
+    ]
+   }
+  },
+  "sm_studio": {
+   "servico": "AmazonSageMaker",
+   "usagetype": "Studio:JupyterLab-ml.m5.xlarge",
+   "unidade": "Hrs",
+   "us-east-1": {
+    "sku": "3VQ5YEDVG642FXKD",
+    "descricao": "$0.23 per JupyterLab ml.m5.xlarge hour in US East (N. Virginia)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.23
+     ]
+    ],
+    "savings_plan": {
+     "1yr": 0.1692,
+     "3yr": 0.1164
+    }
+   },
+   "sa-east-1": {
+    "sku": "S6EPHCMVV8CPRNDJ",
+    "descricao": "$0.367 per JupyterLab ml.m5.xlarge hour in South America (Sao Paulo)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.367
+     ]
+    ],
+    "savings_plan": {
+     "1yr": 0.2496,
+     "3yr": 0.1908
+    }
+   }
+  },
+  "sm_treino_m5": {
+   "servico": "AmazonSageMaker",
+   "usagetype": "Train:ml.m5.2xlarge",
+   "unidade": "Hrs",
+   "us-east-1": {
+    "sku": "MKCA82RBG2WSQU7A",
+    "descricao": "$0.461 per Training ml.m5.2xlarge hour in US East (N. Virginia)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.461
+     ]
+    ],
+    "savings_plan": {
+     "1yr": 0.3384,
+     "3yr": 0.234
+    }
+   },
+   "sa-east-1": {
+    "sku": "DSN3Y5SDZQVT9MC2",
+    "descricao": "$0.734 per Training ml.m5.2xlarge hour in South America (Sao Paulo)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.734
+     ]
+    ],
+    "savings_plan": {
+     "1yr": 0.498,
+     "3yr": 0.3816
+    }
+   }
+  },
+  "sm_endpoint_m5": {
+   "servico": "AmazonSageMaker",
+   "usagetype": "Host:ml.m5.xlarge",
+   "unidade": "Hrs",
+   "us-east-1": {
+    "sku": "JDZQJFUVUR8SUWHS",
+    "descricao": "$0.23 per Hosting ml.m5.xlarge hour in US East (N. Virginia)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.23
+     ]
+    ],
+    "savings_plan": {
+     "1yr": 0.1692,
+     "3yr": 0.1164
+    }
+   },
+   "sa-east-1": {
+    "sku": "9NR5MKFDWF6QDD33",
+    "descricao": "$0.367 per Hosting ml.m5.xlarge hour in South America (Sao Paulo)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.367
+     ]
+    ],
+    "savings_plan": {
+     "1yr": 0.2496,
+     "3yr": 0.1908
+    }
+   }
+  },
+  "sm_treino_p4d": {
+   "servico": "AmazonSageMaker",
+   "usagetype": "Train:ml.p4d.24xlarge",
+   "unidade": "Hrs",
+   "us-east-1": {
+    "sku": "9XGVWKSQA9UM4JZ2",
+    "descricao": "$25.2512883 per hour for Training ml.p4d.24xlarge in US East (N. Virginia)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      25.2512883
+     ]
+    ],
+    "savings_plan": {
+     "1yr": 19.211109,
+     "3yr": 17.248567
+    }
+   },
+   "sa-east-1": {
+    "sku": "CJJSHV4UYDUG73W2",
+    "descricao": "$40.890435 per hour for Training ml.p4d.24xlarge in South America (Sao Paulo)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      40.890435
+     ]
+    ],
+    "savings_plan": {
+     "1yr": 31.109313,
+     "3yr": 27.690263
+    }
+   }
+  },
+  "sm_endpoint_g5": {
+   "servico": "AmazonSageMaker",
+   "usagetype": "Host:ml.g5.48xlarge",
+   "unidade": "Hrs",
+   "us-east-1": {
+    "sku": "TYH86AGC5XKHXBYK",
+    "descricao": "$20.360 per Hosting ml.g5.48xlarge hour in US East (N. Virginia)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      20.36
+     ]
+    ],
+    "savings_plan": {
+     "1yr": 16.0335,
+     "3yr": 10.9944
+    }
+   },
+   "sa-east-1": {
+    "sku": "NENDHUJSGF7PQJWZ",
+    "descricao": "$34.608 per Hosting ml.g5.48xlarge hour in South America (Sao Paulo)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      34.608
+     ]
+    ],
+    "savings_plan": {
+     "1yr": 27.2537625,
+     "3yr": 18.6883
+    }
+   }
+  },
+  "sm_lote_g5": {
+   "servico": "AmazonSageMaker",
+   "usagetype": "Tsform:ml.g5.2xlarge",
+   "unidade": "Hrs",
+   "us-east-1": {
+    "sku": "7KEGZ6D2TQB9P2KH",
+    "descricao": "$1.515 per BatchTransform Job ml.g5.2xlarge hour in US East (N. Virginia)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      1.515
+     ]
+    ],
+    "savings_plan": {
+     "1yr": 1.1930625,
+     "3yr": 0.8181
+    }
+   },
+   "sa-east-1": {
+    "sku": "357V9THX5CFGKZCM",
+    "descricao": "$2.5752 per BatchTransform Job ml.g5.2xlarge hour in South America (Sao Paulo)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      2.5752
+     ]
+    ],
+    "savings_plan": {
+     "1yr": 2.027975,
+     "3yr": 1.3906125
+    }
+   }
+  },
+  "redshift_rpu": {
+   "servico": "AmazonRedshift",
+   "usagetype": "Redshift:ServerlessUsage",
+   "unidade": "RPU-Hr",
+   "us-east-1": {
+    "sku": "E5AB8HE46XNNWE2Z",
+    "descricao": "$0.375 per RPU-Hr for Redshift Serverless compute charges in US East (N. Virginia)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.375
+     ]
+    ]
+   },
+   "sa-east-1": {
+    "sku": "RPQGYDVN6AST6EJD",
+    "descricao": "$0.5976 per RPU-Hr for Redshift Serverless compute charges in South America (Sao Paulo)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.5976
+     ]
+    ]
+   }
+  },
+  "redshift_rms": {
+   "servico": "AmazonRedshift",
+   "usagetype": "RMS:Serverless",
+   "unidade": "GB-Mo",
+   "us-east-1": {
+    "sku": "4D22YRE9BB4PNBSA",
+    "descricao": "$0.024 per GB-Mo for Redshift Managed Storage in US East (N. Virginia)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.024
+     ]
+    ]
+   },
+   "sa-east-1": {
+    "sku": "44DM9JECAV3ZXRM7",
+    "descricao": "$0.043 per GB-Mo for Redshift Managed Storage in South America (Sao Paulo)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.043
+     ]
+    ]
+   }
+  },
+  "emr_vcpu": {
+   "servico": "ElasticMapReduce",
+   "usagetype": "EMR-SERVERLESS-vCPUHours",
+   "unidade": "vCPU-Hours",
+   "us-east-1": {
+    "sku": "BUBXH2SDZ7KNYCR5",
+    "descricao": "$0.052624 per vCPU per hour in US East (N. Virginia)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.052624
+     ]
+    ]
+   },
+   "sa-east-1": {
+    "sku": "TEYVXHFBR4X8Z8N3",
+    "descricao": "$0.09048 per vCPU per hour in South America (Sao Paulo)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.09048
+     ]
+    ]
+   }
+  },
+  "emr_mem": {
+   "servico": "ElasticMapReduce",
+   "usagetype": "EMR-SERVERLESS-MemoryGBHours",
+   "unidade": "GB-Hours",
+   "us-east-1": {
+    "sku": "FGBXCQKNA66397Q6",
+    "descricao": "$0.0057785 per GB per hour in US East (N. Virginia)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.0057785
+     ]
+    ]
+   },
+   "sa-east-1": {
+    "sku": "PWFP476ETG8W9X4S",
+    "descricao": "$0.00988 per GB per hour in South America (Sao Paulo)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.00988
+     ]
+    ]
+   }
+  },
+  "aoss_indexacao": {
+   "servico": "AmazonES",
+   "usagetype": "IndexingOCU",
+   "unidade": "OCU-hours",
+   "us-east-1": {
+    "sku": "4GTYCPXPAQWXNTQ4",
+    "descricao": "$0.24 per OCU-hours for IndexingOCU in US East (N. Virginia)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.24
+     ]
+    ]
+   },
+   "sa-east-1": {
+    "sku": "Y5E7V7YKHRTHYGWV",
+    "descricao": "USD0.381 per OCU-hours for IndexingOCU:IndexingOCU in South America (Sao Paulo)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.381
+     ]
+    ]
+   }
+  },
+  "aoss_busca": {
+   "servico": "AmazonES",
+   "usagetype": "SearchOCU",
+   "unidade": "OCU-hours",
+   "us-east-1": {
+    "sku": "TV5CBXF5VXP698KT",
+    "descricao": "$0.24 per OCU-hours for SearchOCU in US East (N. Virginia)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.24
+     ]
+    ]
+   },
+   "sa-east-1": {
+    "sku": "BAV46RMDN9Q4XP8E",
+    "descricao": "USD0.381 per OCU-hours for SearchOCU:SearchOCU in South America (Sao Paulo)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.381
+     ]
+    ]
+   }
+  },
+  "bedrock_llama70_in": {
+   "servico": "AmazonBedrock",
+   "usagetype": "Llama3-3-70B-input-tokens",
+   "unidade": "1K tokens",
+   "us-east-1": {
+    "sku": "XPBN9YNK7QGZXBRN",
+    "descricao": "$0.00072 per 1K input tokens for Llama 3.3 70B in US East (N. Virginia)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.00072
+     ]
+    ]
+   },
+   "sa-east-1": null
+  },
+  "bedrock_llama70_out": {
+   "servico": "AmazonBedrock",
+   "usagetype": "Llama3-3-70B-output-tokens",
+   "unidade": "1K tokens",
+   "us-east-1": {
+    "sku": "NFE9F5EY3U77MWSW",
+    "descricao": "$0.00072 per 1K output tokens for Llama 3.3 70B in US East (N. Virginia)",
+    "faixas": [
+     [
+      0.0,
+      null,
+      0.00072
+     ]
+    ]
+   },
+   "sa-east-1": null
+  },
+  "saida_internet": {
+   "servico": "AWSDataTransfer",
+   "usagetype": "DataTransfer-Out-Bytes",
+   "unidade": "GB",
+   "us-east-1": {
+    "sku": "HQEH3ZWJVT46JHRG",
+    "descricao": "$0.090 per GB - first 10 TB / month data transfer out beyond the global free tier",
+    "faixas": [
+     [
+      0.0,
+      10240.0,
+      0.09
+     ],
+     [
+      10240.0,
+      51200.0,
+      0.085
+     ],
+     [
+      51200.0,
+      153600.0,
+      0.07
+     ],
+     [
+      153600.0,
+      null,
+      0.05
+     ]
+    ]
+   },
+   "sa-east-1": {
+    "sku": "QKTPK3975YUWDU3Q",
+    "descricao": "$0.150 per GB - up to 10 TB / month data transfer out",
+    "faixas": [
+     [
+      0.0,
+      10240.0,
+      0.15
+     ],
+     [
+      10240.0,
+      51200.0,
+      0.138
+     ],
+     [
+      51200.0,
+      153600.0,
+      0.126
+     ],
+     [
+      153600.0,
+      null,
+      0.114
+     ]
+    ]
+   }
+  }
+ },
+ "publicacao": {
+  "AmazonS3/us-east-1": "2026-12-14T23:07:27Z",
+  "AWSGlue/us-east-1": "2026-12-15T19:19:14Z",
+  "AmazonAthena/us-east-1": "2026-12-01T16:03:06Z",
+  "AmazonQuickSight/us-east-1": "2026-10-31T16:01:43Z",
+  "AmazonCloudWatch/us-east-1": "2026-12-17T17:17:58Z",
+  "AWSSecretsManager/us-east-1": "2026-12-10T17:54:28Z",
+  "AmazonKinesis/us-east-1": "2026-12-10T17:55:17Z",
+  "AmazonKinesisFirehose/us-east-1": "2026-12-10T17:55:20Z",
+  "AWSLambda/us-east-1": "2026-12-10T23:59:12Z",
+  "AmazonApiGateway/us-east-1": "2026-12-10T17:54:45Z",
+  "AmazonSageMaker/us-east-1": "2026-12-22T21:31:28Z",
+  "AmazonRedshift/us-east-1": "2026-12-11T18:36:04Z",
+  "ElasticMapReduce/us-east-1": "2026-12-10T17:55:49Z",
+  "AmazonES/us-east-1": "2026-12-10T17:55:08Z",
+  "AmazonBedrock/us-east-1": "2026-12-22T07:04:00Z",
+  "AWSDataTransfer/us-east-1": "2026-12-16T20:12:15Z",
+  "AmazonS3/sa-east-1": "2026-12-14T23:07:27Z",
+  "AWSGlue/sa-east-1": "2026-12-15T19:19:14Z",
+  "AmazonAthena/sa-east-1": "2026-12-01T16:03:06Z",
+  "AmazonQuickSight/sa-east-1": "2026-10-31T16:01:43Z",
+  "AmazonCloudWatch/sa-east-1": "2026-12-17T17:17:58Z",
+  "AWSSecretsManager/sa-east-1": "2026-12-10T17:54:28Z",
+  "AmazonKinesis/sa-east-1": "2026-12-10T17:55:17Z",
+  "AmazonKinesisFirehose/sa-east-1": "2026-12-10T17:55:20Z",
+  "AWSLambda/sa-east-1": "2026-12-10T23:59:12Z",
+  "AmazonApiGateway/sa-east-1": "2026-12-10T17:54:45Z",
+  "AmazonSageMaker/sa-east-1": "2026-12-22T21:31:28Z",
+  "AmazonRedshift/sa-east-1": "2026-12-11T18:36:04Z",
+  "ElasticMapReduce/sa-east-1": "2026-12-10T17:55:49Z",
+  "AmazonES/sa-east-1": "2026-12-10T17:55:08Z",
+  "AmazonBedrock/sa-east-1": "2026-12-22T07:04:00Z",
+  "AWSDataTransfer/sa-east-1": "2026-12-16T20:12:15Z"
+ },
+ "cambio": {
+  "data": "2026-12-22",
+  "brl_por_usd": 5.6769,
+  "fonte": "taxa de referência do BCE"
+ }
+}

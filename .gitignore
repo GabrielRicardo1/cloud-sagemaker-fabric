@@ -15,3 +15,5 @@ modelos/
 *.pem
 credentials*
 config.json
+# arquivos completos da Price List API (dezenas de MB)
+projetos/*/dados/brutos/

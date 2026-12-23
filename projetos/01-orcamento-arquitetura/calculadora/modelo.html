@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora de custo de arquitetura na AWS</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --surface-0: #f6f6f4;
+  --surface-1: #ffffff;
+  --border: #e3e3e0;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --accent: #1b64be;
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894;
+  --series-4: #f2a600; --series-5: #ee7fac; --series-6: #008a17;
+  --warn-bg: #fff4d6; --warn-text: #7a5200;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --surface-0: #111111; --surface-1: #191919; --border: #2e2e2e;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888;
+    --series-4: #d28e05; --series-5: #e24d8b; --series-6: #0aac23;
+    --warn-bg: #3a2e10; --warn-text: #f2c46b;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.viz-root {
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--surface-0); color: var(--text-primary); min-height: 100vh;
+}
+.pagina { max-width: 1180px; margin: 0 auto; padding: 28px 20px 48px; }
+h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.01em; }
+.sub { color: var(--text-secondary); margin: 0 0 22px; max-width: 760px; }
+.sub a { color: var(--accent); }
+.abas { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.aba {
+  border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary);
+  padding: 9px 14px; border-radius: 8px; cursor: pointer; font: inherit; text-align: left;
+}
+.aba small { display: block; color: var(--text-secondary); font-size: 12px; }
+.aba[aria-selected="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.contexto { color: var(--text-secondary); margin: 0 0 16px; max-width: 900px; }
+.controles {
+  display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: end;
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px;
+  padding: 12px 16px; margin-bottom: 18px;
+}
+.controles label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-secondary); }
+select, input[type="number"] {
+  font: inherit; color: var(--text-primary); background: var(--surface-0);
+  border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px;
+}
+input[type="number"] { width: 100%; text-align: right; }
+.grade { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 18px; align-items: start; }
+@media (max-width: 860px) { .grade { grid-template-columns: 1fr; } }
+.cartao { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.premissas fieldset { border: 0; padding: 0; margin: 0 0 14px; }
+.premissas legend { font-weight: 600; font-size: 13px; margin-bottom: 6px; }
+.campo { display: grid; grid-template-columns: 1fr 96px; gap: 8px; align-items: center; margin: 6px 0; }
+.campo span { font-size: 13px; }
+.campo em { display: block; font-style: normal; color: var(--text-secondary); font-size: 12px; }
+.campo.mudou span::after { content: " (alterado)"; color: var(--accent); font-size: 12px; }
+button.leve {
+  font: inherit; font-size: 13px; background: none; color: var(--accent);
+  border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; cursor: pointer;
+}
+.numeros { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+@media (max-width: 720px) { .numeros { grid-template-columns: repeat(2, 1fr); } }
+.numero .rot { font-size: 12px; color: var(--text-secondary); }
+.numero .val { font-size: 24px; font-weight: 650; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.numero .det { font-size: 12px; color: var(--text-secondary); }
+.aviso { background: var(--warn-bg); color: var(--warn-text); border-radius: 8px; padding: 8px 12px; margin-bottom: 14px; font-size: 14px; }
+h2 { font-size: 15px; margin: 0 0 10px; }
+.barra { display: flex; height: 22px; gap: 2px; margin: 4px 0 10px; }
+.barra div { height: 100%; min-width: 2px; }
+.barra div:first-child { border-radius: 4px 0 0 4px; }
+.barra div:last-child { border-radius: 0 4px 4px 0; }
+.legenda { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; }
+.legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.legenda b { font-weight: 600; font-variant-numeric: tabular-nums; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th { text-align: left; font-weight: 600; color: var(--text-secondary); font-size: 12px; border-bottom: 1px solid var(--border); padding: 6px 8px; }
+td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td .srv { color: var(--text-secondary); font-size: 12px; }
+td.fora { color: var(--warn-text); }
+.peso { display: inline-block; height: 6px; border-radius: 3px; vertical-align: middle; margin-right: 6px; }
+.comparacao { font-size: 13.5px; color: var(--text-secondary); margin-top: 12px; }
+.comparacao b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.rodape { color: var(--text-secondary); font-size: 12.5px; margin-top: 22px; max-width: 900px; }
+.dica {
+  position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary);
+  border: 1px solid var(--border); border-radius: 6px; padding: 6px 9px; font-size: 13px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.12); display: none; z-index: 10;
+}
+</style>
+</head>
+<body>
+<div class="viz-root">
+<div class="pagina">
+  <h1>Quanto custa a arquitetura na AWS</h1>
+  <p class="sub">Três cenários de dados e machine learning, do painel de um e-commerce ao chatbot com LLM.
+    Os preços são os de lista da <a href="https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json">Price List API</a> da AWS,
+    publicados até <span id="data-precos"></span>. Mude qualquer premissa e o orçamento refaz a conta.</p>
+
+  <div class="abas" role="tablist" id="abas"></div>
+  <p class="contexto" id="contexto"></p>
+
+  <div class="controles">
+    <label>Região
+      <select id="regiao"></select>
+    </label>
+    <label id="rot-compromisso">Compromisso no SageMaker
+      <select id="compromisso">
+        <option value="sob_demanda">Sob demanda</option>
+        <option value="1yr">Savings Plan de 1 ano</option>
+        <option value="3yr">Savings Plan de 3 anos</option>
+      </select>
+    </label>
+    <label>Dólar (R$)
+      <input type="number" id="cambio" step="0.01" min="0" style="width:96px">
+    </label>
+    <span id="opcoes"></span>
+  </div>
+
+  <div class="grade">
+    <form class="cartao premissas" id="premissas" onsubmit="return false">
+      <div id="campos"></div>
+      <button type="button" class="leve" id="restaurar">Voltar às premissas do cenário</button>
+    </form>
+
+    <div>
+      <div id="aviso"></div>
+      <div class="numeros">
+        <div class="cartao numero"><div class="rot">Por mês</div><div class="val" id="t-mes"></div><div class="det" id="t-brl"></div></div>
+        <div class="cartao numero"><div class="rot">Por ano</div><div class="val" id="t-ano"></div><div class="det" id="t-ano-brl"></div></div>
+        <div class="cartao numero"><div class="rot" id="u-rot">Por unidade</div><div class="val" id="t-unit"></div><div class="det" id="u-det"></div></div>
+        <div class="cartao numero"><div class="rot">Maior item</div><div class="val" id="t-maior"></div><div class="det" id="t-maior-nome"></div></div>
+      </div>
+
+      <div class="cartao" style="margin-bottom:18px">
+        <h2>Para onde vai o dinheiro</h2>
+        <div class="barra" id="barra" role="img"></div>
+        <div class="legenda" id="legenda"></div>
+        <div class="comparacao" id="comparacao"></div>
+      </div>
+
+      <div class="cartao">
+        <h2>Item a item</h2>
+        <table>
+          <thead><tr><th>Item</th><th class="n">Quantidade</th><th class="n">Preço unitário</th><th class="n">US$ por mês</th></tr></thead>
+          <tbody id="linhas"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <p class="rodape">Preço de lista, sem impostos, sem camada gratuita e sem descontos negociados. Savings Plan aplicado só ao SageMaker,
+    na modalidade sem pagamento adiantado, supondo compromisso do tamanho do uso. Dólar inicial: <span id="fonte-cambio"></span>; dá para trocar acima.
+    Código e premissas: <a href="https://github.com/GabrielRicardo1/cloud-sagemaker-fabric/tree/main/projetos/01-orcamento-arquitetura">projeto 1 do repositório cloud-sagemaker-fabric</a>.</p>
+</div>
+<div class="dica" id="dica"></div>
+</div>
+
+<script>/*__CUSTO_JS__*/</script>
+<script>
+const PRECOS = /*__PRECOS__*/null;
+const CONFIG = /*__CENARIOS__*/null;
+const CORES = Object.fromEntries(CONFIG.camadas.map((c, i) => [c, `var(--series-${i + 1})`]));
+const usd = (x, d = 0) => Number.isFinite(x) ? x.toLocaleString("pt-BR", { style: "currency", currency: "USD", maximumFractionDigits: d, minimumFractionDigits: d }) : "sem preço";
+const brl = (x) => Number.isFinite(x) ? x.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }) : "";
+const pct = (v, t) => v / t < 0.005 ? "<1%" : `${Math.round(100 * v / t)}%`;
+const num = (x) => x.toLocaleString("pt-BR", { maximumFractionDigits: x < 10 ? 2 : 0 });
+const precoUnit = (x) => {
+  if (!Number.isFinite(x)) return "";
+  const d = x >= 1 ? 2 : Math.min(8, 2 - Math.floor(Math.log10(x)) + 1);
+  return "US$ " + x.toLocaleString("pt-BR", { maximumFractionDigits: d });
+};
+
+const estado = { cenario: "pequena", ajustes: {}, regiao: "us-east-1", compromisso: "sob_demanda",
+  cambio: PRECOS.cambio ? PRECOS.cambio.brl_por_usd : 5.5 };
+const $ = (id) => document.getElementById(id);
+const UNIDADES = { "User": "usuários", "Requests": "requisições", "Request": "requisições", "Hrs": "horas",
+  "GB-Mo": "GB-mês", "Terabytes": "TB", "DPU-Hour": "DPU-hora", "Secrets": "segredos", "StreamHr": "horas de stream",
+  "RPU-Hr": "RPU-hora", "OCU-hours": "OCU-hora", "vCPU-Hours": "vCPU-hora", "GB-Hours": "GB-hora",
+  "Lambda-GB-Second": "GB-segundo", "1K tokens": "mil tokens" };
+const temPlano = (cen) => cen.linhas.some((l) => Object.values(PRECOS.itens[l.preco]).some((r) => r && r.savings_plan));
+const deHash = () => { const h = location.hash.slice(1); if (h in CONFIG.cenarios) estado.cenario = h; };
+
+function montarAbas() {
+  $("abas").innerHTML = Object.entries(CONFIG.cenarios).map(([k, c]) =>
+    `<button class="aba" role="tab" data-c="${k}" aria-selected="${k === estado.cenario}">${c.titulo}<small>${c.escala}</small></button>`).join("");
+  $("abas").querySelectorAll(".aba").forEach((b) => b.onclick = () => {
+    estado.cenario = b.dataset.c; estado.ajustes = {}; history.replaceState(null, "", "#" + b.dataset.c);
+    montarAbas(); montarCampos(); calcular();
+  });
+}
+
+function montarCampos() {
+  const cen = CONFIG.cenarios[estado.cenario];
+  $("contexto").textContent = cen.contexto;
+  $("rot-compromisso").style.display = temPlano(cen) ? "" : "none";
+  const grupos = {};
+  for (const [k, p] of Object.entries(cen.parametros)) (grupos[p.grupo] ||= []).push([k, p]);
+  $("campos").innerHTML = Object.entries(grupos).map(([g, itens]) => `<fieldset><legend>${g}</legend>` +
+    itens.map(([k, p]) => `<label class="campo" data-k="${k}"><span>${p.rotulo}<em>${p.unidade}</em></span>
+      <input type="number" min="0" step="any" value="${estado.ajustes[k] ?? p.valor}" data-k="${k}"></label>`).join("") +
+    `</fieldset>`).join("");
+  $("campos").querySelectorAll("input").forEach((inp) => inp.oninput = () => {
+    const v = parseFloat(inp.value);
+    const padrao = cen.parametros[inp.dataset.k].valor;
+    if (Number.isFinite(v) && v >= 0 && v !== padrao) estado.ajustes[inp.dataset.k] = v;
+    else delete estado.ajustes[inp.dataset.k];
+    inp.closest(".campo").classList.toggle("mudou", inp.dataset.k in estado.ajustes);
+    calcular();
+  });
+  $("opcoes").innerHTML = Object.entries(cen.opcoes || {}).map(([k, o]) => `<label>${o.rotulo}<select data-o="${k}">` +
+    Object.entries(o.escolhas).map(([v, r]) => `<option value="${v}" ${(estado.ajustes[k] ?? o.valor) === v ? "selected" : ""}>${r}</option>`).join("") +
+    `</select></label>`).join("");
+  $("opcoes").querySelectorAll("select").forEach((s) => s.onchange = () => {
+    if (s.value === cen.opcoes[s.dataset.o].valor) delete estado.ajustes[s.dataset.o]; else estado.ajustes[s.dataset.o] = s.value;
+    calcular();
+  });
+}
+
+function calcular() {
+  const cen = CONFIG.cenarios[estado.cenario];
+  const r = Custo.orcar(cen, PRECOS, estado.regiao, estado.compromisso, estado.ajustes);
+  const faltam = r.linhas.filter((l) => !l.disponivel);
+  $("aviso").innerHTML = faltam.length ? `<div class="aviso">Sem preço em ${PRECOS.regioes[estado.regiao]} para: ${faltam.map((l) => l.item).join("; ")}. O serviço não é vendido nessa região, então o total não fecha.</div>` : "";
+  const parcial = r.linhas.filter((l) => l.disponivel).reduce((s, l) => s + l.custo, 0);
+  const total = r.disponivel ? r.total : parcial;
+  $("t-mes").textContent = usd(total) + (r.disponivel ? "" : "*");
+  $("t-brl").textContent = brl(total * estado.cambio);
+  $("t-ano").textContent = usd(total * 12);
+  $("t-ano-brl").textContent = brl(total * 12 * estado.cambio);
+  const u = cen.unidade_negocio;
+  const qtdUnid = r.valores[u.param] * (u.fator ?? 1);
+  $("u-rot").textContent = `Por ${u.rotulo}`;
+  const porUnid = total / qtdUnid;
+  $("t-unit").textContent = usd(porUnid, porUnid < 0.1 ? 4 : 2);
+  $("u-det").textContent = `${num(qtdUnid)} por mês`;
+  const ordenadas = [...r.linhas].sort((a, b) => (b.custo || 0) - (a.custo || 0));
+  $("t-maior").textContent = pct(ordenadas[0].custo, total);
+  $("t-maior-nome").textContent = ordenadas[0].item;
+
+  const camadas = CONFIG.camadas.map((c) => [c, r.linhas.filter((l) => l.camada === c && l.disponivel).reduce((s, l) => s + l.custo, 0)]).filter(([, v]) => v > 0);
+  $("barra").setAttribute("aria-label", camadas.map(([c, v]) => `${c} ${pct(v, total)}`).join(", "));
+  $("barra").innerHTML = camadas.map(([c, v]) => `<div style="flex:${v};background:${CORES[c]}" data-c="${c}" data-v="${v}"></div>`).join("");
+  $("legenda").innerHTML = camadas.map(([c, v]) => `<span><i style="background:${CORES[c]}"></i>${c} <b>${pct(v, total)}</b></span>`).join("");
+  $("barra").querySelectorAll("div").forEach((d) => {
+    d.onmousemove = (e) => {
+      const dica = $("dica");
+      dica.innerHTML = `<b>${d.dataset.c}</b><br>${usd(+d.dataset.v)} por mês, ${(100 * d.dataset.v / total).toFixed(1).replace(".", ",")}%`;
+      dica.style.display = "block"; dica.style.left = (e.clientX + 12) + "px"; dica.style.top = (e.clientY + 12) + "px";
+    };
+    d.onmouseleave = () => $("dica").style.display = "none";
+  });
+
+  const outras = Object.keys(PRECOS.regioes).filter((x) => x !== estado.regiao).map((reg) => {
+    const o = Custo.orcar(cen, PRECOS, reg, estado.compromisso, estado.ajustes);
+    if (!o.disponivel) return `Em ${PRECOS.regioes[reg]}: parte dos serviços não existe na região.`;
+    const dif = 100 * (o.total / total - 1);
+    return `Em ${PRECOS.regioes[reg]}: <b>${usd(o.total)}</b> por mês (${dif >= 0 ? "+" : ""}${dif.toFixed(0)}%).`;
+  });
+  $("comparacao").innerHTML = outras.join(" ");
+
+  $("linhas").innerHTML = ordenadas.map((l) => `<tr>
+    <td><span class="peso" style="width:${l.disponivel ? Math.max(2, 60 * l.custo / ordenadas[0].custo) : 0}px;background:${CORES[l.camada]}"></span>${l.item}<div class="srv">${l.servico}${l.sku ? " · SKU " + l.sku : ""}</div></td>
+    <td class="n">${num(l.quantidade)} <span class="srv">${UNIDADES[l.unidade] || l.unidade || ""}</span></td>
+    <td class="n">${l.disponivel ? precoUnit(l.custo / l.quantidade) : ""}</td>
+    <td class="n ${l.disponivel ? "" : "fora"}">${l.disponivel ? usd(l.custo, l.custo < 10 ? 2 : 0) : "fora da região"}</td></tr>`).join("");
+}
+
+$("data-precos").textContent = Object.values(PRECOS.publicacao).sort().pop().slice(0, 10).split("-").reverse().join("/");
+$("regiao").innerHTML = Object.entries(PRECOS.regioes).map(([k, n]) => `<option value="${k}">${n} (${k})</option>`).join("");
+$("cambio").value = estado.cambio.toFixed(2);
+if (PRECOS.cambio) $("fonte-cambio").textContent = `${PRECOS.cambio.fonte}, ${PRECOS.cambio.data.split("-").reverse().join("/")}`;
+$("regiao").onchange = (e) => { estado.regiao = e.target.value; calcular(); };
+$("compromisso").onchange = (e) => { estado.compromisso = e.target.value; calcular(); };
+$("cambio").oninput = (e) => { const v = parseFloat(e.target.value); if (v > 0) { estado.cambio = v; calcular(); } };
+$("restaurar").onclick = () => { estado.ajustes = {}; montarCampos(); calcular(); };
+window.onhashchange = () => { deHash(); estado.ajustes = {}; montarAbas(); montarCampos(); calcular(); };
+deHash(); montarAbas(); montarCampos(); calcular();
+</script>
+</body>
+</html>
