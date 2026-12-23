@@ -1,0 +1,86 @@
+{
+ "origem": "Report/Layout do DashProjeto9.pbix (material 29-DSACap15)",
+ "conexao": "modelo semântico publicado (Connections: RemoteArtifacts com DatasetId), sem dados no arquivo",
+ "pagina": {
+  "nome": "Data Science Academy",
+  "largura": 1280,
+  "altura": 720
+ },
+ "visuais": [
+  {
+   "tipo": "card",
+   "titulo": "Total de Quantidade Vendida",
+   "campos": {
+    "Values": [
+     "Sum(Dados.Quantidade)"
+    ]
+   },
+   "x": 301,
+   "y": 135
+  },
+  {
+   "tipo": "scatterChart",
+   "titulo": "Quantidade x Valor Total",
+   "campos": {
+    "X": [
+     "Sum(Dados.Quantidade)"
+    ],
+    "Y": [
+     "Sum(Dados.Valor Total)"
+    ]
+   },
+   "x": 653,
+   "y": 135
+  },
+  {
+   "tipo": "slicer",
+   "titulo": "Região",
+   "campos": {
+    "Values": [
+     "Dados.Regiao"
+    ]
+   },
+   "x": 13,
+   "y": 164
+  },
+  {
+   "tipo": "card",
+   "titulo": "Total de Valor Vendido",
+   "campos": {
+    "Values": [
+     "Sum(Dados.Valor Total)"
+    ]
+   },
+   "x": 301,
+   "y": 266
+  },
+  {
+   "tipo": "treemap",
+   "titulo": "Total de Quantidade Vendida Por Loja",
+   "campos": {
+    "Group": [
+     "Dados.Loja"
+    ],
+    "Values": [
+     "Sum(Dados.Quantidade)"
+    ]
+   },
+   "x": 652,
+   "y": 415
+  },
+  {
+   "tipo": "columnChart",
+   "titulo": "Total de Quantidade Vendida Por Categoria",
+   "campos": {
+    "Category": [
+     "Dados.Categoria"
+    ],
+    "Y": [
+     "Sum(Dados.Quantidade)"
+    ]
+   },
+   "x": 14,
+   "y": 416
+  }
+ ]
+}

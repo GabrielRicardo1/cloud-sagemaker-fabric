@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title data-i18n="meta.titulo">Painel de vendas do Dataflow</title>
+<meta name="description" data-i18n-attr="content:meta.descricao" content="Painel interativo sobre a tabela de vendas tratada no Dataflow Gen2 do projeto 9.">
+<script>try{if(localStorage.getItem("lang")==="en"){document.documentElement.lang="en";document.documentElement.classList.add("i18n-pendente");setTimeout(function(){document.documentElement.classList.remove("i18n-pendente")},3000)}}catch(e){}</script>
+<style>
+.viz-root {
+  color-scheme: light;
+  --surface-0: #f6f6f4;
+  --surface-1: #ffffff;
+  --border: #e3e3e0;
+  --grid: #ececea;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --accent: #1b64be;
+  --mark: #257de0;
+  --mark-off: #c9cfd8;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --surface-0: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
+    --mark: #338ced; --mark-off: #3a3f47;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.viz-root {
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--surface-0); color: var(--text-primary); min-height: 100vh;
+}
+.pagina { max-width: 1180px; margin: 0 auto; padding: 28px 20px 48px; }
+h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.01em; }
+h2 { font-size: 15px; margin: 0 0 10px; }
+.topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.idioma { display: flex; align-items: center; gap: 2px; flex-shrink: 0; font-size: 13px; color: var(--text-secondary); }
+.idioma button {
+  font: inherit; color: var(--text-secondary); background: none; cursor: pointer;
+  border: 1px solid transparent; border-radius: 6px; padding: 4px 8px;
+}
+.idioma button:hover { color: var(--accent); }
+.idioma button[aria-pressed="true"] { color: var(--accent); background: var(--surface-1); border-color: var(--border); font-weight: 600; }
+button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.i18n-pendente body { visibility: hidden; }
+.sub { color: var(--text-secondary); margin: 0 0 20px; max-width: 780px; }
+.sub a, .rodape a { color: var(--accent); }
+.cartao { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.filtros { display: flex; flex-wrap: wrap; gap: 12px 26px; align-items: center; padding: 12px 16px; margin-bottom: 14px; }
+.grupo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.grupo > span { font-size: 13px; color: var(--text-secondary); margin-right: 4px; }
+.opcao {
+  font: inherit; font-size: 13.5px; color: var(--text-primary); background: var(--surface-0); cursor: pointer;
+  border: 1px solid var(--border); border-radius: 6px; padding: 5px 10px;
+}
+.opcao[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+#cruzados { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; }
+#cruzados button { font: inherit; background: none; border: 1px dashed var(--accent); color: var(--accent); border-radius: 6px; padding: 4px 8px; cursor: pointer; }
+button.leve { font: inherit; font-size: 13px; background: none; color: var(--accent); border: 0; padding: 4px 2px; cursor: pointer; text-decoration: underline; }
+button.leve[hidden] { display: none; }
+.resumo { margin: 0 0 16px; font-size: 15.5px; }
+.resumo b { font-variant-numeric: tabular-nums; }
+.grade2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; }
+@media (max-width: 820px) { .grade2 { grid-template-columns: minmax(0, 1fr); } }
+.nota { color: var(--text-secondary); font-size: 13px; margin: -4px 0 10px; max-width: 760px; }
+.barras { display: flex; flex-direction: column; gap: 4px; }
+.barra {
+  display: grid; grid-template-columns: 112px minmax(0, 1fr) 118px; gap: 10px; align-items: center;
+  font: inherit; font-size: 13.5px; color: var(--text-primary); text-align: left;
+  background: none; border: 0; border-radius: 6px; padding: 5px 4px; cursor: pointer; width: 100%;
+}
+.barra:hover { background: var(--surface-0); }
+.barra .trilho { height: 16px; }
+.barra .trilho div { height: 100%; background: var(--mark); border-radius: 0 3px 3px 0; min-width: 1px; }
+.barra.apagada .trilho div { background: var(--mark-off); }
+.barra .val { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.barra .rot { overflow-wrap: anywhere; }
+.barra .val small { color: var(--text-secondary); margin-left: 6px; font-size: 12px; }
+.barra[aria-pressed="true"] .rot { font-weight: 650; }
+@media (max-width: 420px) { .barra { grid-template-columns: 88px minmax(0, 1fr) 92px; gap: 6px; } .barra .val small { display: none; } }
+.vazio { color: var(--text-secondary); font-size: 13.5px; padding: 8px 4px; }
+#g-vendas { width: 100%; display: block; }
+#g-vendas text { fill: var(--text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+#g-vendas .eixo { stroke: var(--border); }
+#g-vendas .grade { stroke: var(--grid); }
+#g-vendas .limite { stroke: var(--text-secondary); stroke-dasharray: 4 4; }
+#g-vendas text.rot-limite { fill: var(--text-secondary); font-size: 11.5px; }
+#g-vendas circle { fill: var(--mark); fill-opacity: .75; stroke: var(--surface-1); stroke-width: 1; }
+#g-vendas circle.fora { fill: var(--mark-off); fill-opacity: .6; }
+.tabela-rolagem { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th { text-align: left; font-weight: 600; color: var(--text-secondary); font-size: 12px; border-bottom: 1px solid var(--border); padding: 6px 8px; }
+td { padding: 6px 8px; border-bottom: 1px solid var(--border); }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.cat { color: var(--text-secondary); }
+.rodape { color: var(--text-secondary); font-size: 12.5px; margin-top: 22px; max-width: 900px; }
+.dica {
+  position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary);
+  border: 1px solid var(--border); border-radius: 6px; padding: 6px 9px; font-size: 13px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.12); display: none; z-index: 10; max-width: 260px;
+}
+</style>
+</head>
+<body>
+<div class="viz-root">
+<div class="pagina">
+  <div class="topo">
+    <h1 data-i18n="titulo">Vendas por categoria, loja e região</h1>
+    <div class="idioma" role="group" aria-label="Idioma" data-i18n-attr="aria-label:idioma.grupo">
+      <button type="button" lang="pt-BR" data-lang="pt-BR" aria-label="Português (Brasil)" aria-pressed="true">PT-BR</button>
+      <span aria-hidden="true">|</span>
+      <button type="button" lang="en" data-lang="en" aria-label="English" aria-pressed="false">EN</button>
+    </div>
+  </div>
+  <p class="sub" data-i18n-html="subtitulo">A tabela que o Dataflow Gen2 do projeto 9 entrega ao Power BI, aqui tratada em Python e desenhada no navegador.
+    Clique numa barra para filtrar o resto da página. Os dados são sintéticos: 100 vendas inventadas que vêm com o material do curso.</p>
+
+  <div class="cartao filtros">
+    <div class="grupo" role="group" aria-labelledby="rot-regiao">
+      <span id="rot-regiao" data-i18n="filtro.regiao">Região</span>
+      <span id="regioes" class="grupo"></span>
+    </div>
+    <div class="grupo" role="group" aria-labelledby="rot-medida">
+      <span id="rot-medida" data-i18n="filtro.medida">Barras por</span>
+      <button type="button" class="opcao" data-medida="valor" aria-pressed="true" data-i18n="medida.valor">Valor vendido</button>
+      <button type="button" class="opcao" data-medida="quantidade" aria-pressed="false" data-i18n="medida.quantidade">Unidades</button>
+    </div>
+    <div id="cruzados" aria-live="polite"></div>
+    <button type="button" class="leve" id="limpar" data-i18n="filtro.limpar" hidden>Limpar filtros</button>
+  </div>
+
+  <p class="resumo" id="resumo" aria-live="polite"></p>
+
+  <div class="grade2">
+    <section class="cartao">
+      <h2 data-i18n="graf.categoria">Por categoria</h2>
+      <div class="barras" id="b-categoria"></div>
+    </section>
+    <section class="cartao">
+      <h2 data-i18n="graf.loja">Por loja</h2>
+      <div class="barras" id="b-loja"></div>
+    </section>
+  </div>
+
+  <section class="cartao" style="margin-bottom:16px">
+    <h2 data-i18n="graf.vendas">Venda a venda</h2>
+    <p class="nota" data-i18n="graf.vendas.nota">Cada ponto é uma linha da planilha. As retas tracejadas marcam R$ 10 e R$ 1.000 por unidade: todas as 100 vendas caem entre elas, seja qual for o produto.</p>
+    <svg id="g-vendas" role="img" data-i18n-attr="aria-label:graf.vendas.aria" aria-label="Dispersão de unidades por valor de cada venda"></svg>
+  </section>
+
+  <section class="cartao">
+    <h2 data-i18n="tabela.titulo">Produtos</h2>
+    <div class="tabela-rolagem">
+      <table>
+        <thead><tr>
+          <th data-i18n="tabela.produto">Produto</th>
+          <th data-i18n="tabela.categoria">Categoria</th>
+          <th class="n" data-i18n="tabela.vendas">Vendas</th>
+          <th class="n" data-i18n="tabela.unidades">Unidades</th>
+          <th class="n" data-i18n="tabela.valor">Valor vendido</th>
+          <th class="n" data-i18n="tabela.faixa">Preço por unidade, menor e maior</th>
+        </tr></thead>
+        <tbody id="linhas"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <p class="rodape" data-i18n-html="rodape">No curso esta página é um relatório do Power BI ligado ao Dataflow Gen2, com refresh agendado pelo gateway de dados local.
+    Aqui a mesma consulta roda em pandas e as contas do painel são testadas contra as do Python.
+    Código, consulta M e medidas DAX: <a href="https://github.com/GabrielRicardo1/cloud-sagemaker-fabric/tree/main/projetos/09-dataflow-powerbi">projeto 9 do repositório cloud-sagemaker-fabric</a>.</p>
+</div>
+<div class="dica" id="dica"></div>
+</div>
+
+<script src="i18n/pt-BR.js"></script>
+<script src="i18n/en.js"></script>
+<script src="i18n/dados.en.js"></script>
+<script src="i18n.js"></script>
+<script>/*__AGREGACAO_JS__*/</script>
+<script>
+const DADOS = /*__DADOS__*/null;
+const A = window.Agregacao;
+const t = i18n.t;
+const $ = (id) => document.getElementById(id);
+const L = DADOS.listas;
+// nomes que vêm da planilha: em inglês passam por i18n/dados.en.js
+const tr = (s) => (i18n.idioma() === "pt-BR" ? s : ((window.I18N_DADOS || {})[i18n.idioma()] || {})[s] ?? s);
+const nome = (coluna, i) => tr(L[coluna][i]);
+
+const estado = { filtros: { Regiao: [], Categoria: [], Loja: [] }, medida: "valor" };
+
+const brl = (x, casas = 0) => i18n.numero(x, { style: "currency", currency: "BRL", minimumFractionDigits: casas, maximumFractionDigits: casas }).replace(/^R\$(?=\d)/, "R$\u00a0");
+const int = (x) => i18n.numero(x, { maximumFractionDigits: 0 });
+const pct = (x) => i18n.numero(x, { style: "percent", maximumFractionDigits: 0 });
+const fmtMedida = (g) => (estado.medida === "valor" ? brl(g.valor) : int(g.quantidade));
+
+function alternar(coluna, i) {
+  const lista = estado.filtros[coluna];
+  const pos = lista.indexOf(i);
+  if (pos >= 0) lista.splice(pos, 1); else lista.push(i);
+  desenhar();
+}
+
+function desenharRegioes() {
+  const caixa = $("regioes");
+  caixa.innerHTML = "";
+  L.Regiao.forEach((r, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "opcao";
+    b.textContent = nome("Regiao", i);
+    b.setAttribute("aria-pressed", String(estado.filtros.Regiao.includes(i)));
+    b.onclick = () => alternar("Regiao", i);
+    caixa.appendChild(b);
+  });
+}
+
+function desenharBarras(coluna, alvo) {
+  const grupos = A.agrupar(DADOS.linhas, coluna, estado.filtros);
+  const caixa = $(alvo);
+  caixa.innerHTML = "";
+  if (!grupos.length) {
+    caixa.innerHTML = `<div class="vazio">${t("vazio")}</div>`;
+    return;
+  }
+  const campo = estado.medida;
+  grupos.sort((a, b) => b[campo] - a[campo] || a.chave - b.chave);
+  const max = Math.max(...grupos.map((g) => g[campo]));
+  const escolhidos = estado.filtros[coluna];
+  for (const g of grupos) {
+    const b = document.createElement("button");
+    b.type = "button";
+    const marcado = escolhidos.includes(g.chave);
+    b.className = "barra" + (escolhidos.length && !marcado ? " apagada" : "");
+    b.setAttribute("aria-pressed", String(marcado));
+    b.setAttribute("aria-label", t("barra.aria", { nome: nome(coluna, g.chave), valor: fmtMedida(g), pct: pct(g.pct_valor) }));
+    b.innerHTML = `<span class="rot"></span><span class="trilho"><div style="width:${(100 * g[campo]) / max}%"></div></span>`
+      + `<span class="val">${fmtMedida(g)}<small>${campo === "valor" ? pct(g.pct_valor) : ""}</small></span>`;
+    b.querySelector(".rot").textContent = nome(coluna, g.chave);
+    b.onclick = () => alternar(coluna, g.chave);
+    caixa.appendChild(b);
+  }
+}
+
+function desenharCruzados() {
+  const caixa = $("cruzados");
+  caixa.innerHTML = "";
+  let algum = false;
+  for (const coluna of ["Regiao", "Categoria", "Loja"]) {
+    for (const i of estado.filtros[coluna]) {
+      algum = true;
+      if (coluna === "Regiao") continue;  // região já aparece marcada nos botões
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = `${nome(coluna, i)} ×`;
+      b.setAttribute("aria-label", t("filtro.remover", { nome: nome(coluna, i) }));
+      b.onclick = () => alternar(coluna, i);
+      caixa.appendChild(b);
+    }
+  }
+  $("limpar").hidden = !algum;
+}
+
+function desenharResumo(linhas) {
+  const m = A.medidas(linhas);
+  $("resumo").innerHTML = m.vendas
+    ? t("resumo", { vendas: int(m.vendas), unidades: int(m.quantidade), valor: brl(m.valor, 2), preco: brl(m.preco_medio_unidade, 2) })
+    : t("vazio");
+}
+
+function desenharDispersao(linhas) {
+  const svg = $("g-vendas");
+  const larg = Math.max(300, svg.parentElement.clientWidth - 32);
+  const alt = larg < 560 ? 300 : 360;
+  const m = { e: larg < 560 ? 70 : 72, d: larg < 560 ? 70 : 92, t: 14, b: 40 };
+  const xMax = 20, yMax = 20000;
+  const x = (v) => m.e + (v / xMax) * (larg - m.e - m.d);
+  const y = (v) => alt - m.b - (v / yMax) * (alt - m.t - m.b);
+  const dentro = new Set(linhas);
+  let s = "";
+  for (let v = 0; v <= yMax; v += 5000) {
+    s += `<line class="grade" x1="${m.e}" x2="${larg - m.d}" y1="${y(v)}" y2="${y(v)}"/>`;
+    s += `<text x="${m.e - 8}" y="${y(v) + 4}" text-anchor="end">${brl(v)}</text>`;
+  }
+  for (let v = 0; v <= xMax; v += 5) s += `<text x="${x(v)}" y="${alt - m.b + 18}" text-anchor="middle">${int(v)}</text>`;
+  s += `<text x="${(m.e + larg - m.d) / 2}" y="${alt - 4}" text-anchor="middle">${t("eixo.unidades")}</text>`;
+  s += `<line class="eixo" x1="${m.e}" x2="${larg - m.d}" y1="${y(0)}" y2="${y(0)}"/>`;
+  // limites do sorteio de preço: R$ 1.000 por unidade cruza o topo em 20 unidades
+  s += `<line class="limite" x1="${x(0)}" y1="${y(0)}" x2="${x(20)}" y2="${y(20000)}"/>`;
+  s += `<line class="limite" x1="${x(0)}" y1="${y(0)}" x2="${x(20)}" y2="${y(200)}"/>`;
+  // rótulos das retas na margem direita, fora da nuvem de pontos
+  const rotulo = (valor, yv) => `<text class="rot-limite" x="${x(20) + 8}" y="${yv}"><tspan>${valor}</tspan>`
+    + `<tspan x="${x(20) + 8}" dy="14">${t("limite.unidade")}</tspan></text>`;
+  s += rotulo(t("limite.max"), y(20000) + 4);
+  s += rotulo(t("limite.min"), y(200) - 14);
+  DADOS.linhas.forEach((l, i) => {
+    s += `<circle r="4.5" cx="${x(l[A.QTD])}" cy="${y(l[A.VALOR])}" data-i="${i}" class="${dentro.has(l) ? "" : "fora"}"/>`;
+  });
+  svg.setAttribute("viewBox", `0 0 ${larg} ${alt}`);
+  svg.setAttribute("height", alt);
+  svg.innerHTML = s;
+  // pontos selecionados por cima dos apagados
+  svg.querySelectorAll("circle:not(.fora)").forEach((c) => svg.appendChild(c));
+}
+
+function desenharTabela(linhas) {
+  const P = A.COL.Produto;
+  const porProduto = new Map();
+  for (const l of linhas) {
+    if (!porProduto.has(l[P])) porProduto.set(l[P], []);
+    porProduto.get(l[P]).push(l);
+  }
+  const corpo = [...porProduto].map(([p, ls]) => {
+    const m = A.medidas(ls);
+    const precos = ls.map((l) => l[A.VALOR] / l[A.QTD]);
+    return { p, cat: ls[0][A.COL.Categoria], ...m, min: Math.min(...precos), max: Math.max(...precos) };
+  }).sort((a, b) => b.valor - a.valor);
+  $("linhas").innerHTML = corpo.map((r) => `<tr><td>${nome("Produto", r.p)}</td><td class="cat">${nome("Categoria", r.cat)}</td>`
+    + `<td class="n">${int(r.vendas)}</td><td class="n">${int(r.quantidade)}</td><td class="n">${brl(r.valor, 2)}</td>`
+    + `<td class="n">${r.vendas > 1 ? t("faixa", { min: brl(r.min, 2), max: brl(r.max, 2) }) : brl(r.min, 2)}</td></tr>`).join("")
+    || `<tr><td colspan="6" class="vazio">${t("vazio")}</td></tr>`;
+}
+
+function desenhar() {
+  const linhas = A.filtrar(DADOS.linhas, estado.filtros);
+  document.querySelectorAll("[data-medida]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.medida === estado.medida)));
+  desenharRegioes();
+  desenharCruzados();
+  desenharResumo(linhas);
+  desenharBarras("Categoria", "b-categoria");
+  desenharBarras("Loja", "b-loja");
+  desenharDispersao(linhas);
+  desenharTabela(linhas);
+}
+
+document.querySelectorAll("[data-medida]").forEach((b) => { b.onclick = () => { estado.medida = b.dataset.medida; desenhar(); }; });
+$("limpar").onclick = () => { for (const c in estado.filtros) estado.filtros[c] = []; desenhar(); };
+
+$("g-vendas").addEventListener("mousemove", (e) => {
+  const dica = $("dica");
+  const c = e.target.closest("circle");
+  if (!c) { dica.style.display = "none"; return; }
+  const l = DADOS.linhas[+c.dataset.i];
+  dica.innerHTML = `<b>${nome("Produto", l[3])}</b>, ${nome("Loja", l[1])}, ${nome("Regiao", l[2])}<br>`
+    + t("dica.venda", { unidades: int(l[A.QTD]), valor: brl(l[A.VALOR], 2), preco: brl(l[A.VALOR] / l[A.QTD], 2) });
+  dica.style.display = "block";
+  dica.style.left = Math.min(e.clientX + 12, window.innerWidth - 270) + "px";
+  dica.style.top = (e.clientY + 12) + "px";
+});
+$("g-vendas").addEventListener("mouseleave", () => { $("dica").style.display = "none"; });
+
+function trocarIdioma() {
+  document.title = t("meta.titulo");
+  desenhar();
+}
+i18n.aoMudar(trocarIdioma);
+let espera;
+window.addEventListener("resize", () => { clearTimeout(espera); espera = setTimeout(desenhar, 120); });
+trocarIdioma();
+</script>
+</body>
+</html>

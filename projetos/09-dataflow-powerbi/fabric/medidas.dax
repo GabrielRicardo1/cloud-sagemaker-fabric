@@ -1,0 +1,44 @@
+// Medidas do modelo semântico sobre a tabela Dados do Dataflow.
+// No .pbix do curso os visuais usam soma implícita (Sum(Dados.Quantidade)); aqui
+// cada número do relatório vira medida explícita, com nome e formato próprios.
+// Tradução em Python: medidas() e agrupar() em fluxo_vendas.py.
+
+Quantidade Vendida =
+SUM ( Dados[Quantidade] )
+
+Valor Vendido =
+SUM ( Dados[Valor Total] )
+
+Vendas =
+COUNTROWS ( Dados )
+
+Preco Medio por Unidade =
+DIVIDE ( [Valor Vendido], [Quantidade Vendida] )
+
+Valor Medio por Venda =
+DIVIDE ( [Valor Vendido], [Vendas] )
+
+// Participação no total do que está selecionado (segmentação de região e
+// filtros cruzados), sem o filtro do próprio eixo do visual.
+% do Valor =
+DIVIDE ( [Valor Vendido], CALCULATE ( [Valor Vendido], ALLSELECTED ( Dados ) ) )
+
+Ranking da Loja =
+IF (
+    HASONEVALUE ( Dados[Loja] ),
+    RANKX ( ALLSELECTED ( Dados[Loja] ), [Valor Vendido], , DESC, DENSE )
+)
+
+Ranking da Categoria =
+IF (
+    HASONEVALUE ( Dados[Categoria] ),
+    RANKX ( ALLSELECTED ( Dados[Categoria] ), [Valor Vendido], , DESC, DENSE )
+)
+
+// Faixa de preço por unidade de um produto: no dado do curso o mesmo produto
+// aparece vendido de R$ 16 a R$ 800 a unidade.
+Menor Preco por Unidade =
+MIN ( Dados[Preco Unitario] )
+
+Maior Preco por Unidade =
+MAX ( Dados[Preco Unitario] )
