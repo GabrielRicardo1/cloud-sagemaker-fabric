@@ -105,6 +105,8 @@ Toda estimativa de nuvem vem antes do uso real. Dobrando e dividindo cada premis
 
 Para atualizar os preços: `python precos.py --baixar` e depois `python gerar_calculadora.py`. Os arquivos de oferta completos ficam em `dados/brutos/`, fora do git.
 
+A calculadora também está em inglês: o seletor PT-BR | EN no topo troca o idioma e guarda a escolha no navegador. Os textos ficam em `calculadora/i18n/` (os dos cenários em `dados.en.js`) e `node --test calculadora/` confere as traduções e se o `index.html` foi gerado a partir do `modelo.html` atual.
+
 ## Limites
 
 - Preço de lista, sem impostos, sem camada gratuita e sem desconto negociado. Transferência entre zonas e entre serviços ficou de fora, exceto a saída para a internet no cenário 3.

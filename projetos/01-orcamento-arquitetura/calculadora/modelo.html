@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Calculadora de custo de arquitetura na AWS</title>
+<title data-i18n="meta.titulo">Calculadora de custo de arquitetura na AWS</title>
+<script>try{if(localStorage.getItem("lang")==="en"){document.documentElement.lang="en";document.documentElement.classList.add("i18n-pendente");setTimeout(function(){document.documentElement.classList.remove("i18n-pendente")},3000)}}catch(e){}</script>
 <style>
 .viz-root {
   color-scheme: light;
@@ -35,6 +36,16 @@ body { margin: 0; }
 }
 .pagina { max-width: 1180px; margin: 0 auto; padding: 28px 20px 48px; }
 h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.01em; }
+.topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.idioma { display: flex; align-items: center; gap: 2px; flex-shrink: 0; font-size: 13px; color: var(--text-secondary); }
+.idioma button {
+  font: inherit; color: var(--text-secondary); background: none; cursor: pointer;
+  border: 1px solid transparent; border-radius: 6px; padding: 4px 8px;
+}
+.idioma button:hover { color: var(--accent); }
+.idioma button[aria-pressed="true"] { color: var(--accent); background: var(--surface-1); border-color: var(--border); font-weight: 600; }
+.idioma button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.i18n-pendente body { visibility: hidden; }
 .sub { color: var(--text-secondary); margin: 0 0 22px; max-width: 760px; }
 .sub a { color: var(--accent); }
 .abas { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -64,7 +75,7 @@ input[type="number"] { width: 100%; text-align: right; }
 .campo { display: grid; grid-template-columns: 1fr 96px; gap: 8px; align-items: center; margin: 6px 0; }
 .campo span { font-size: 13px; }
 .campo em { display: block; font-style: normal; color: var(--text-secondary); font-size: 12px; }
-.campo.mudou span::after { content: " (alterado)"; color: var(--accent); font-size: 12px; }
+.campo.mudou span::after { content: " (" attr(data-alterado) ")"; color: var(--accent); font-size: 12px; }
 button.leve {
   font: inherit; font-size: 13px; background: none; color: var(--accent);
   border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; cursor: pointer;
@@ -103,8 +114,15 @@ td.fora { color: var(--warn-text); }
 <body>
 <div class="viz-root">
 <div class="pagina">
-  <h1>Quanto custa a arquitetura na AWS</h1>
-  <p class="sub">Três cenários de dados e machine learning, do painel de um e-commerce ao chatbot com LLM.
+  <div class="topo">
+    <h1 data-i18n="titulo">Quanto custa a arquitetura na AWS</h1>
+    <div class="idioma" role="group" aria-label="Idioma" data-i18n-attr="aria-label:idioma.grupo">
+      <button type="button" lang="pt-BR" data-lang="pt-BR" aria-label="Português (Brasil)" aria-pressed="true">PT-BR</button>
+      <span aria-hidden="true">|</span>
+      <button type="button" lang="en" data-lang="en" aria-label="English" aria-pressed="false">EN</button>
+    </div>
+  </div>
+  <p class="sub" data-i18n-html="subtitulo">Três cenários de dados e machine learning, do painel de um e-commerce ao chatbot com LLM.
     Os preços são os de lista da <a href="https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json">Price List API</a> da AWS,
     publicados até <span id="data-precos"></span>. Mude qualquer premissa e o orçamento refaz a conta.</p>
 
@@ -112,17 +130,17 @@ td.fora { color: var(--warn-text); }
   <p class="contexto" id="contexto"></p>
 
   <div class="controles">
-    <label>Região
+    <label><span data-i18n="controle.regiao">Região</span>
       <select id="regiao"></select>
     </label>
-    <label id="rot-compromisso">Compromisso no SageMaker
+    <label id="rot-compromisso"><span data-i18n="controle.compromisso">Compromisso no SageMaker</span>
       <select id="compromisso">
-        <option value="sob_demanda">Sob demanda</option>
-        <option value="1yr">Savings Plan de 1 ano</option>
-        <option value="3yr">Savings Plan de 3 anos</option>
+        <option value="sob_demanda" data-i18n="compromisso.sob_demanda">Sob demanda</option>
+        <option value="1yr" data-i18n="compromisso.1yr">Savings Plan de 1 ano</option>
+        <option value="3yr" data-i18n="compromisso.3yr">Savings Plan de 3 anos</option>
       </select>
     </label>
-    <label>Dólar (R$)
+    <label><span data-i18n="controle.cambio">Dólar (R$)</span>
       <input type="number" id="cambio" step="0.01" min="0" style="width:96px">
     </label>
     <span id="opcoes"></span>
@@ -131,70 +149,79 @@ td.fora { color: var(--warn-text); }
   <div class="grade">
     <form class="cartao premissas" id="premissas" onsubmit="return false">
       <div id="campos"></div>
-      <button type="button" class="leve" id="restaurar">Voltar às premissas do cenário</button>
+      <button type="button" class="leve" id="restaurar" data-i18n="restaurar">Voltar às premissas do cenário</button>
     </form>
 
     <div>
       <div id="aviso"></div>
       <div class="numeros">
-        <div class="cartao numero"><div class="rot">Por mês</div><div class="val" id="t-mes"></div><div class="det" id="t-brl"></div></div>
-        <div class="cartao numero"><div class="rot">Por ano</div><div class="val" id="t-ano"></div><div class="det" id="t-ano-brl"></div></div>
-        <div class="cartao numero"><div class="rot" id="u-rot">Por unidade</div><div class="val" id="t-unit"></div><div class="det" id="u-det"></div></div>
-        <div class="cartao numero"><div class="rot">Maior item</div><div class="val" id="t-maior"></div><div class="det" id="t-maior-nome"></div></div>
+        <div class="cartao numero"><div class="rot" data-i18n="numero.mes">Por mês</div><div class="val" id="t-mes"></div><div class="det" id="t-brl"></div></div>
+        <div class="cartao numero"><div class="rot" data-i18n="numero.ano">Por ano</div><div class="val" id="t-ano"></div><div class="det" id="t-ano-brl"></div></div>
+        <div class="cartao numero"><div class="rot" id="u-rot" data-i18n-js>Por unidade</div><div class="val" id="t-unit"></div><div class="det" id="u-det"></div></div>
+        <div class="cartao numero"><div class="rot" data-i18n="numero.maior">Maior item</div><div class="val" id="t-maior"></div><div class="det" id="t-maior-nome"></div></div>
       </div>
 
       <div class="cartao" style="margin-bottom:18px">
-        <h2>Para onde vai o dinheiro</h2>
+        <h2 data-i18n="grafico.titulo">Para onde vai o dinheiro</h2>
         <div class="barra" id="barra" role="img"></div>
         <div class="legenda" id="legenda"></div>
         <div class="comparacao" id="comparacao"></div>
       </div>
 
       <div class="cartao">
-        <h2>Item a item</h2>
+        <h2 data-i18n="tabela.titulo">Item a item</h2>
         <table>
-          <thead><tr><th>Item</th><th class="n">Quantidade</th><th class="n">Preço unitário</th><th class="n">US$ por mês</th></tr></thead>
+          <thead><tr><th data-i18n="tabela.item">Item</th><th class="n" data-i18n="tabela.quantidade">Quantidade</th><th class="n" data-i18n="tabela.preco">Preço unitário</th><th class="n" data-i18n="tabela.custo">US$ por mês</th></tr></thead>
           <tbody id="linhas"></tbody>
         </table>
       </div>
     </div>
   </div>
 
-  <p class="rodape">Preço de lista, sem impostos, sem camada gratuita e sem descontos negociados. Savings Plan aplicado só ao SageMaker,
+  <p class="rodape" data-i18n-html="rodape">Preço de lista, sem impostos, sem camada gratuita e sem descontos negociados. Savings Plan aplicado só ao SageMaker,
     na modalidade sem pagamento adiantado, supondo compromisso do tamanho do uso. Dólar inicial: <span id="fonte-cambio"></span>; dá para trocar acima.
     Código e premissas: <a href="https://github.com/GabrielRicardo1/cloud-sagemaker-fabric/tree/main/projetos/01-orcamento-arquitetura">projeto 1 do repositório cloud-sagemaker-fabric</a>.</p>
 </div>
 <div class="dica" id="dica"></div>
 </div>
 
+<script src="i18n/pt-BR.js"></script>
+<script src="i18n/en.js"></script>
+<script src="i18n/dados.en.js"></script>
+<script src="i18n.js"></script>
 <script>/*__CUSTO_JS__*/</script>
 <script>
 const PRECOS = /*__PRECOS__*/null;
 const CONFIG = /*__CENARIOS__*/null;
 const CORES = Object.fromEntries(CONFIG.camadas.map((c, i) => [c, `var(--series-${i + 1})`]));
-const usd = (x, d = 0) => Number.isFinite(x) ? x.toLocaleString("pt-BR", { style: "currency", currency: "USD", maximumFractionDigits: d, minimumFractionDigits: d }) : "sem preço";
-const brl = (x) => Number.isFinite(x) ? x.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }) : "";
+// textos fixos em i18n/pt-BR.js e i18n/en.js; os que vêm dos dados (cenários, itens, regiões) em i18n/dados.en.js
+const t = i18n.t;
+const loc = () => i18n.locale();
+const tr = (s) => (i18n.idioma() === "pt-BR" ? s : ((window.I18N_DADOS || {})[i18n.idioma()] || {})[s] ?? s);
+const usd = (x, d = 0) => Number.isFinite(x) ? x.toLocaleString(loc(), { style: "currency", currency: "USD", maximumFractionDigits: d, minimumFractionDigits: d }) : t("valor.semPreco");
+// em inglês o real sai como "R$ 1,234", com espaço, igual ao português
+const brl = (x) => Number.isFinite(x) ? x.toLocaleString(loc(), { style: "currency", currency: "BRL", maximumFractionDigits: 0 }).replace(/^R\$(?=\d)/, "R$\u00a0") : "";
 const pct = (v, t) => v / t < 0.005 ? "<1%" : `${Math.round(100 * v / t)}%`;
-const num = (x) => x.toLocaleString("pt-BR", { maximumFractionDigits: x < 10 ? 2 : 0 });
+const num = (x) => x.toLocaleString(loc(), { maximumFractionDigits: x < 10 ? 2 : 0 });
 const precoUnit = (x) => {
   if (!Number.isFinite(x)) return "";
   const d = x >= 1 ? 2 : Math.min(8, 2 - Math.floor(Math.log10(x)) + 1);
-  return "US$ " + x.toLocaleString("pt-BR", { maximumFractionDigits: d });
+  return x.toLocaleString(loc(), { style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: d });
 };
 
 const estado = { cenario: "pequena", ajustes: {}, regiao: "us-east-1", compromisso: "sob_demanda",
   cambio: PRECOS.cambio ? PRECOS.cambio.brl_por_usd : 5.5 };
 const $ = (id) => document.getElementById(id);
-const UNIDADES = { "User": "usuários", "Requests": "requisições", "Request": "requisições", "Hrs": "horas",
-  "GB-Mo": "GB-mês", "Terabytes": "TB", "DPU-Hour": "DPU-hora", "Secrets": "segredos", "StreamHr": "horas de stream",
-  "RPU-Hr": "RPU-hora", "OCU-hours": "OCU-hora", "vCPU-Hours": "vCPU-hora", "GB-Hours": "GB-hora",
-  "Lambda-GB-Second": "GB-segundo", "1K tokens": "mil tokens" };
+// unidade da AWS -> chave "unidade.X" nos dicionários; sem chave, mostra a da AWS
+const unidade = (u) => { if (!u) return ""; const k = `unidade.${u}`; const s = t(k); return s === k ? u : s; };
+const data = (iso) => i18n.data(new Date(iso.slice(0, 10) + "T00:00:00Z"), i18n.idioma() === "en"
+  ? { dateStyle: "medium", timeZone: "UTC" } : { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
 const temPlano = (cen) => cen.linhas.some((l) => Object.values(PRECOS.itens[l.preco]).some((r) => r && r.savings_plan));
 const deHash = () => { const h = location.hash.slice(1); if (h in CONFIG.cenarios) estado.cenario = h; };
 
 function montarAbas() {
   $("abas").innerHTML = Object.entries(CONFIG.cenarios).map(([k, c]) =>
-    `<button class="aba" role="tab" data-c="${k}" aria-selected="${k === estado.cenario}">${c.titulo}<small>${c.escala}</small></button>`).join("");
+    `<button class="aba" role="tab" data-c="${k}" aria-selected="${k === estado.cenario}">${tr(c.titulo)}<small>${tr(c.escala)}</small></button>`).join("");
   $("abas").querySelectorAll(".aba").forEach((b) => b.onclick = () => {
     estado.cenario = b.dataset.c; estado.ajustes = {}; history.replaceState(null, "", "#" + b.dataset.c);
     montarAbas(); montarCampos(); calcular();
@@ -203,12 +230,12 @@ function montarAbas() {
 
 function montarCampos() {
   const cen = CONFIG.cenarios[estado.cenario];
-  $("contexto").textContent = cen.contexto;
+  $("contexto").textContent = tr(cen.contexto);
   $("rot-compromisso").style.display = temPlano(cen) ? "" : "none";
   const grupos = {};
   for (const [k, p] of Object.entries(cen.parametros)) (grupos[p.grupo] ||= []).push([k, p]);
-  $("campos").innerHTML = Object.entries(grupos).map(([g, itens]) => `<fieldset><legend>${g}</legend>` +
-    itens.map(([k, p]) => `<label class="campo" data-k="${k}"><span>${p.rotulo}<em>${p.unidade}</em></span>
+  $("campos").innerHTML = Object.entries(grupos).map(([g, itens]) => `<fieldset><legend>${tr(g)}</legend>` +
+    itens.map(([k, p]) => `<label class="campo${k in estado.ajustes ? " mudou" : ""}" data-k="${k}"><span data-alterado="${t("campo.alterado")}">${tr(p.rotulo)}<em>${tr(p.unidade)}</em></span>
       <input type="number" min="0" step="any" value="${estado.ajustes[k] ?? p.valor}" data-k="${k}"></label>`).join("") +
     `</fieldset>`).join("");
   $("campos").querySelectorAll("input").forEach((inp) => inp.oninput = () => {
@@ -219,8 +246,8 @@ function montarCampos() {
     inp.closest(".campo").classList.toggle("mudou", inp.dataset.k in estado.ajustes);
     calcular();
   });
-  $("opcoes").innerHTML = Object.entries(cen.opcoes || {}).map(([k, o]) => `<label>${o.rotulo}<select data-o="${k}">` +
-    Object.entries(o.escolhas).map(([v, r]) => `<option value="${v}" ${(estado.ajustes[k] ?? o.valor) === v ? "selected" : ""}>${r}</option>`).join("") +
+  $("opcoes").innerHTML = Object.entries(cen.opcoes || {}).map(([k, o]) => `<label>${tr(o.rotulo)}<select data-o="${k}">` +
+    Object.entries(o.escolhas).map(([v, r]) => `<option value="${v}" ${(estado.ajustes[k] ?? o.valor) === v ? "selected" : ""}>${tr(r)}</option>`).join("") +
     `</select></label>`).join("");
   $("opcoes").querySelectorAll("select").forEach((s) => s.onchange = () => {
     if (s.value === cen.opcoes[s.dataset.o].valor) delete estado.ajustes[s.dataset.o]; else estado.ajustes[s.dataset.o] = s.value;
@@ -232,7 +259,7 @@ function calcular() {
   const cen = CONFIG.cenarios[estado.cenario];
   const r = Custo.orcar(cen, PRECOS, estado.regiao, estado.compromisso, estado.ajustes);
   const faltam = r.linhas.filter((l) => !l.disponivel);
-  $("aviso").innerHTML = faltam.length ? `<div class="aviso">Sem preço em ${PRECOS.regioes[estado.regiao]} para: ${faltam.map((l) => l.item).join("; ")}. O serviço não é vendido nessa região, então o total não fecha.</div>` : "";
+  $("aviso").innerHTML = faltam.length ? `<div class="aviso">${t("aviso.semPreco", { regiao: tr(PRECOS.regioes[estado.regiao]), itens: faltam.map((l) => tr(l.item)).join("; ") })}</div>` : "";
   const parcial = r.linhas.filter((l) => l.disponivel).reduce((s, l) => s + l.custo, 0);
   const total = r.disponivel ? r.total : parcial;
   $("t-mes").textContent = usd(total) + (r.disponivel ? "" : "*");
@@ -241,22 +268,22 @@ function calcular() {
   $("t-ano-brl").textContent = brl(total * 12 * estado.cambio);
   const u = cen.unidade_negocio;
   const qtdUnid = r.valores[u.param] * (u.fator ?? 1);
-  $("u-rot").textContent = `Por ${u.rotulo}`;
+  $("u-rot").textContent = t("numero.porUnidade", { unidade: tr(u.rotulo) });
   const porUnid = total / qtdUnid;
   $("t-unit").textContent = usd(porUnid, porUnid < 0.1 ? 4 : 2);
-  $("u-det").textContent = `${num(qtdUnid)} por mês`;
+  $("u-det").textContent = t("numero.porMes", { n: num(qtdUnid) });
   const ordenadas = [...r.linhas].sort((a, b) => (b.custo || 0) - (a.custo || 0));
   $("t-maior").textContent = pct(ordenadas[0].custo, total);
-  $("t-maior-nome").textContent = ordenadas[0].item;
+  $("t-maior-nome").textContent = tr(ordenadas[0].item);
 
   const camadas = CONFIG.camadas.map((c) => [c, r.linhas.filter((l) => l.camada === c && l.disponivel).reduce((s, l) => s + l.custo, 0)]).filter(([, v]) => v > 0);
-  $("barra").setAttribute("aria-label", camadas.map(([c, v]) => `${c} ${pct(v, total)}`).join(", "));
+  $("barra").setAttribute("aria-label", camadas.map(([c, v]) => `${tr(c)} ${pct(v, total)}`).join(", "));
   $("barra").innerHTML = camadas.map(([c, v]) => `<div style="flex:${v};background:${CORES[c]}" data-c="${c}" data-v="${v}"></div>`).join("");
-  $("legenda").innerHTML = camadas.map(([c, v]) => `<span><i style="background:${CORES[c]}"></i>${c} <b>${pct(v, total)}</b></span>`).join("");
+  $("legenda").innerHTML = camadas.map(([c, v]) => `<span><i style="background:${CORES[c]}"></i>${tr(c)} <b>${pct(v, total)}</b></span>`).join("");
   $("barra").querySelectorAll("div").forEach((d) => {
     d.onmousemove = (e) => {
       const dica = $("dica");
-      dica.innerHTML = `<b>${d.dataset.c}</b><br>${usd(+d.dataset.v)} por mês, ${(100 * d.dataset.v / total).toFixed(1).replace(".", ",")}%`;
+      dica.innerHTML = `<b>${tr(d.dataset.c)}</b><br>${t("dica.valor", { valor: usd(+d.dataset.v), pct: i18n.numero(100 * d.dataset.v / total, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })}`;
       dica.style.display = "block"; dica.style.left = (e.clientX + 12) + "px"; dica.style.top = (e.clientY + 12) + "px";
     };
     d.onmouseleave = () => $("dica").style.display = "none";
@@ -264,28 +291,33 @@ function calcular() {
 
   const outras = Object.keys(PRECOS.regioes).filter((x) => x !== estado.regiao).map((reg) => {
     const o = Custo.orcar(cen, PRECOS, reg, estado.compromisso, estado.ajustes);
-    if (!o.disponivel) return `Em ${PRECOS.regioes[reg]}: parte dos serviços não existe na região.`;
+    if (!o.disponivel) return t("comparacao.indisponivel", { regiao: tr(PRECOS.regioes[reg]) });
     const dif = 100 * (o.total / total - 1);
-    return `Em ${PRECOS.regioes[reg]}: <b>${usd(o.total)}</b> por mês (${dif >= 0 ? "+" : ""}${dif.toFixed(0)}%).`;
+    return t("comparacao.total", { regiao: tr(PRECOS.regioes[reg]), valor: usd(o.total), dif: (dif >= 0 ? "+" : "") + dif.toFixed(0) });
   });
   $("comparacao").innerHTML = outras.join(" ");
 
   $("linhas").innerHTML = ordenadas.map((l) => `<tr>
-    <td><span class="peso" style="width:${l.disponivel ? Math.max(2, 60 * l.custo / ordenadas[0].custo) : 0}px;background:${CORES[l.camada]}"></span>${l.item}<div class="srv">${l.servico}${l.sku ? " · SKU " + l.sku : ""}</div></td>
-    <td class="n">${num(l.quantidade)} <span class="srv">${UNIDADES[l.unidade] || l.unidade || ""}</span></td>
+    <td><span class="peso" style="width:${l.disponivel ? Math.max(2, 60 * l.custo / ordenadas[0].custo) : 0}px;background:${CORES[l.camada]}"></span>${tr(l.item)}<div class="srv">${l.servico}${l.sku ? " · SKU " + l.sku : ""}</div></td>
+    <td class="n">${num(l.quantidade)} <span class="srv">${unidade(l.unidade)}</span></td>
     <td class="n">${l.disponivel ? precoUnit(l.custo / l.quantidade) : ""}</td>
-    <td class="n ${l.disponivel ? "" : "fora"}">${l.disponivel ? usd(l.custo, l.custo < 10 ? 2 : 0) : "fora da região"}</td></tr>`).join("");
+    <td class="n ${l.disponivel ? "" : "fora"}">${l.disponivel ? usd(l.custo, l.custo < 10 ? 2 : 0) : t("tabela.foraDaRegiao")}</td></tr>`).join("");
 }
 
-$("data-precos").textContent = Object.values(PRECOS.publicacao).sort().pop().slice(0, 10).split("-").reverse().join("/");
-$("regiao").innerHTML = Object.entries(PRECOS.regioes).map(([k, n]) => `<option value="${k}">${n} (${k})</option>`).join("");
+function preencherFixos() {
+  $("data-precos").textContent = data(Object.values(PRECOS.publicacao).sort().pop());
+  $("regiao").innerHTML = Object.entries(PRECOS.regioes).map(([k, n]) => `<option value="${k}">${tr(n)} (${k})</option>`).join("");
+  $("regiao").value = estado.regiao;
+  if (PRECOS.cambio) $("fonte-cambio").textContent = `${tr(PRECOS.cambio.fonte)}, ${data(PRECOS.cambio.data)}`;
+}
+preencherFixos();
 $("cambio").value = estado.cambio.toFixed(2);
-if (PRECOS.cambio) $("fonte-cambio").textContent = `${PRECOS.cambio.fonte}, ${PRECOS.cambio.data.split("-").reverse().join("/")}`;
 $("regiao").onchange = (e) => { estado.regiao = e.target.value; calcular(); };
 $("compromisso").onchange = (e) => { estado.compromisso = e.target.value; calcular(); };
 $("cambio").oninput = (e) => { const v = parseFloat(e.target.value); if (v > 0) { estado.cambio = v; calcular(); } };
 $("restaurar").onclick = () => { estado.ajustes = {}; montarCampos(); calcular(); };
 window.onhashchange = () => { deHash(); estado.ajustes = {}; montarAbas(); montarCampos(); calcular(); };
+i18n.aoMudar(() => { preencherFixos(); montarAbas(); montarCampos(); calcular(); });
 deHash(); montarAbas(); montarCampos(); calcular();
 </script>
 </body>
