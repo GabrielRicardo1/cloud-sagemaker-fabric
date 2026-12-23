@@ -22,3 +22,30 @@ jobs:
       - run: pytest -q
         env:
           MPLBACKEND: Agg
+
+  container-limpeza:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: projetos/03-limpeza-processing
+    steps:
+      - uses: actions/checkout@v4
+      - name: build da imagem do ambiente de trabalho
+        run: docker build -t limpeza-processing .
+      - name: AWS CLI dentro da imagem
+        run: docker run --rm limpeza-processing aws --version
+      - name: limpeza com as pastas do SageMaker Processing
+        run: |
+          J=$RUNNER_TEMP/job
+          mkdir -p $J/input/dados $J/output
+          cp dados/dados_brutos.csv $J/input/dados/
+          docker run --rm -v $J:/opt/ml/processing limpeza-processing python limpa_dados.py
+          python3 -c "import json,sys; r=json.load(open(sys.argv[1])); assert r['linhas_saida'] == 100, r" $J/output/relatorio.json
+      - name: mesmo script em Python 3.9 e pandas 1.1.3, versões da imagem sklearn 1.2-1 da AWS
+        run: |
+          J=$RUNNER_TEMP/job39
+          mkdir -p $J/input/dados $J/input/code $J/output
+          cp dados/dados_brutos.csv $J/input/dados/
+          cp limpa_dados.py $J/input/code/
+          docker run --rm -v $J:/opt/ml/processing python:3.9-slim sh -c "pip install -q --disable-pip-version-check pandas==1.1.3 numpy==1.24.1 && python3 /opt/ml/processing/input/code/limpa_dados.py"
+          diff $RUNNER_TEMP/job/output/dados_limpos.csv $J/output/dados_limpos.csv

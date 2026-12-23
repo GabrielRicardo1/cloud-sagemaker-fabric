@@ -1,0 +1,34 @@
+{
+  "fonte": "https://pricing.us-east-1.amazonaws.com",
+  "itens": {
+    "us-east-1": {
+      "ml.m5.xlarge": {
+        "usd_hora": 0.23,
+        "sku": "3NDENURB7XRCQXD8"
+      },
+      "ml.t3.medium": {
+        "usd_hora": 0.05,
+        "sku": "PKCBR4462JK8YVN4"
+      },
+      "ml.m5.large": {
+        "usd_hora": 0.115,
+        "sku": "GF9XXTQBJ8T8P22A"
+      }
+    },
+    "sa-east-1": {
+      "ml.m5.large": {
+        "usd_hora": 0.184,
+        "sku": "V7TVJBW3YCZN3WZJ"
+      },
+      "ml.t3.medium": {
+        "usd_hora": 0.066,
+        "sku": "9BK5AZMBCJBFHTU4"
+      },
+      "ml.m5.xlarge": {
+        "usd_hora": 0.367,
+        "sku": "XXMZWWR7BX66ZSY2"
+      }
+    }
+  },
+  "publicacao": "2026-12-22T21:31:28Z"
+}
