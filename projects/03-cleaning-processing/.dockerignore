@@ -1,7 +1,7 @@
 __pycache__/
 .pytest_cache/
-saida_local/
-saida_sagemaker/
-figuras/
+output_local/
+output_sagemaker/
+figures/
 *.ipynb
 .ipynb_checkpoints/

@@ -1,76 +1,76 @@
-// Idioma da página: PT-BR por padrão, EN só por escolha explícita (guardada em localStorage "lang").
-// Os textos ficam em i18n/pt-BR.js e i18n/en.js, carregados antes deste arquivo.
-// No HTML: data-i18n="chave" (texto), data-i18n-html="chave" (com marcação) e
-// data-i18n-attr="alt:chave; aria-label:outra" (atributos).
+// Page language: PT-BR by default, EN only when chosen (stored in localStorage "lang").
+// Texts live in i18n/pt-BR.js and i18n/en.js, loaded before this file.
+// In the HTML: data-i18n="key" (text), data-i18n-html="key" (with markup) and
+// data-i18n-attr="alt:key; aria-label:other" (attributes).
 (function () {
-  const DICIONARIOS = window.I18N || {};
-  const PADRAO = 'pt-BR';
+  const DICTIONARIES = window.I18N || {};
+  const DEFAULT = 'pt-BR';
   const LOCALES = { 'pt-BR': 'pt-BR', en: 'en-US' };
-  const raiz = document.documentElement;
-  const ouvintes = [];
+  const root = document.documentElement;
+  const listeners = [];
 
-  function lerEscolha() {
+  function readChoice() {
     try {
       const v = localStorage.getItem('lang');
-      return v in LOCALES ? v : PADRAO;
+      return v in LOCALES ? v : DEFAULT;
     } catch (e) {
-      return PADRAO;
+      return DEFAULT;
     }
   }
 
-  let idioma = lerEscolha();
+  let lang = readChoice();
 
-  function t(chave, vars) {
-    const dic = DICIONARIOS[idioma] || {};
-    let texto = chave in dic ? dic[chave] : (DICIONARIOS[PADRAO] || {})[chave];
-    if (texto === undefined) return chave;
-    if (vars) texto = texto.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
-    return texto;
+  function t(key, vars) {
+    const dict = DICTIONARIES[lang] || {};
+    let text = key in dict ? dict[key] : (DICTIONARIES[DEFAULT] || {})[key];
+    if (text === undefined) return key;
+    if (vars) text = text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+    return text;
   }
 
-  function aplicar(base) {
+  function apply(base) {
     const r = base || document;
     r.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
     r.querySelectorAll('[data-i18n-html]').forEach((el) => { el.innerHTML = t(el.dataset.i18nHtml); });
     r.querySelectorAll('[data-i18n-attr]').forEach((el) => {
-      el.dataset.i18nAttr.split(';').forEach((par) => {
-        const [attr, chave] = par.split(':').map((s) => s.trim());
-        if (attr && chave) el.setAttribute(attr, t(chave));
+      el.dataset.i18nAttr.split(';').forEach((pair) => {
+        const [attr, key] = pair.split(':').map((s) => s.trim());
+        if (attr && key) el.setAttribute(attr, t(key));
       });
     });
     document.querySelectorAll('[data-lang]').forEach((b) => {
-      b.setAttribute('aria-pressed', String(b.dataset.lang === idioma));
+      b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
     });
   }
 
-  function definir(novo) {
-    if (!(novo in LOCALES) || novo === idioma) return;
-    idioma = novo;
-    try { localStorage.setItem('lang', novo); } catch (e) { /* modo privado: vale só nesta página */ }
-    raiz.lang = novo;
-    aplicar();
-    ouvintes.forEach((fn) => fn(novo));
+  function set(next) {
+    if (!(next in LOCALES) || next === lang) return;
+    lang = next;
+    try { localStorage.setItem('lang', next); } catch (e) { /* private mode: this page only */ }
+    root.lang = next;
+    apply();
+    listeners.forEach((fn) => fn(next));
   }
 
-  const locale = () => LOCALES[idioma];
+  const locale = () => LOCALES[lang];
 
   window.i18n = {
     t,
-    aplicar,
-    definir,
-    idioma: () => idioma,
+    apply,
+    set,
+    lang: () => lang,
     locale,
-    aoMudar: (fn) => ouvintes.push(fn),
-    numero: (x, opcoes) => new Intl.NumberFormat(locale(), opcoes).format(x),
-    data: (d, opcoes) => new Intl.DateTimeFormat(locale(), opcoes).format(d),
+    onChange: (fn) => listeners.push(fn),
+    number: (x, options) => new Intl.NumberFormat(locale(), options).format(x),
+    date: (d, options) => new Intl.DateTimeFormat(locale(), options).format(d),
   };
 
   document.addEventListener('click', (e) => {
-    const botao = e.target.closest('[data-lang]');
-    if (botao) definir(botao.dataset.lang);
+    const button = e.target.closest('[data-lang]');
+    if (button) set(button.dataset.lang);
   });
 
-  raiz.lang = idioma;
-  aplicar();
-  raiz.classList.remove('i18n-pendente');
+  root.lang = lang;
+  apply();
+  root.classList.remove('i18n-pending');
 })();

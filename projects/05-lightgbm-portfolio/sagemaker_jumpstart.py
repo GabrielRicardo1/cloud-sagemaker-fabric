@@ -1,17 +1,17 @@
-"""O fluxo do curso no SageMaker: LightGBM do JumpStart, busca com o AMT, endpoint e avaliação.
+"""The course flow on SageMaker: JumpStart LightGBM, AMT search, endpoint and evaluation.
 
-Mesma API do curso (SDK 2.x do SageMaker, `pip install "sagemaker>=2.200,<3"`). Não foi
-executado: o curso avisa que as instâncias não são gratuitas e eu não uso conta na AWS.
-O que muda em relação ao notebook do curso:
+Same API as the course (SageMaker SDK 2.x, `pip install "sagemaker>=2.200,<3"`). Not
+executed: the course warns that the instances are not free and I do not use an AWS account.
+What changes from the course notebook:
 
-- bucket com o id da conta tirado do STS, em vez de escrito no código;
-- validação num canal próprio (os últimos 10.000 do MNIST de treino, que o curso não usa),
-  em vez dos 20% que o script do JumpStart sorteia do treino;
-- faixas da busca com rodadas suficientes: no curso, num_boost_round vai de 2 a 30, e
-  a busca só consegue modelos menores que o padrão de 500;
-- o endpoint é apagado num finally, mesmo se a avaliação quebrar no meio.
+- bucket with the account id taken from STS, instead of hard-coded;
+- validation in its own channel (the last 10,000 MNIST training images, which the course
+  does not use), instead of the 20% the JumpStart script samples from the training data;
+- search ranges with enough rounds: in the course, num_boost_round goes from 2 to 30, and
+  the search can only find models smaller than the default of 500;
+- the endpoint is deleted in a finally block, even if the evaluation breaks halfway.
 
-    python sagemaker_jumpstart.py --dados <pasta com treino/, validacao/ e teste/>
+    python sagemaker_jumpstart.py --data <folder with train/, validation/ and test/>
 """
 import argparse
 import json
@@ -20,89 +20,91 @@ from pathlib import Path
 import boto3
 import numpy as np
 
-MODELO, VERSAO = "lightgbm-classification-model", "2.1.6"
-INSTANCIA = "ml.m5.xlarge"
+MODEL, VERSION = "lightgbm-classification-model", "2.1.6"
+INSTANCE = "ml.m5.xlarge"
 
-FAIXAS = {
-    "learning_rate": ("continuo", 0.01, 0.3, "Logarithmic"),
-    "num_boost_round": ("inteiro", 200, 3000),
-    "num_leaves": ("inteiro", 15, 127),
-    "feature_fraction": ("continuo", 0.3, 1.0, "Auto"),
-    "bagging_fraction": ("continuo", 0.5, 1.0, "Auto"),
-    "min_data_in_leaf": ("inteiro", 5, 100),
+RANGES = {
+    "learning_rate": ("continuous", 0.01, 0.3, "Logarithmic"),
+    "num_boost_round": ("integer", 200, 3000),
+    "num_leaves": ("integer", 15, 127),
+    "feature_fraction": ("continuous", 0.3, 1.0, "Auto"),
+    "bagging_fraction": ("continuous", 0.5, 1.0, "Auto"),
+    "min_data_in_leaf": ("integer", 5, 100),
 }
 
+# local folder written by course_mnist.py --channels -> (SageMaker channel, S3 key prefix)
+CHANNELS = {"train": ("training", "dados/treino"), "validation": ("validation", "dados/validacao")}
 
-def faixas_sdk():
+
+def sdk_ranges():
     from sagemaker.tuner import ContinuousParameter, IntegerParameter
-    saida = {}
-    for nome, (tipo, lo, hi, *esc) in FAIXAS.items():
-        if tipo == "inteiro":
-            saida[nome] = IntegerParameter(lo, hi)
+    out = {}
+    for name, (kind, lo, hi, *scaling) in RANGES.items():
+        if kind == "integer":
+            out[name] = IntegerParameter(lo, hi)
         else:
-            saida[nome] = ContinuousParameter(lo, hi, scaling_type=esc[0])
-    return saida
+            out[name] = ContinuousParameter(lo, hi, scaling_type=scaling[0])
+    return out
 
 
-def executar(pasta_dados, max_jobs=10, paralelos=2):
+def run(data_folder, max_jobs=10, parallel_jobs=2):
     import sagemaker
     from sagemaker import hyperparameters, image_uris, model_uris, script_uris
     from sagemaker.estimator import Estimator
     from sagemaker.tuner import HyperparameterTuner
     from sagemaker.utils import name_from_base
 
-    sessao = sagemaker.Session()
+    session = sagemaker.Session()
     role = sagemaker.get_execution_role()
-    conta = boto3.client("sts").get_caller_identity()["Account"]
-    bucket = f"lightgbm-portfolio-{conta}-{sessao.boto_region_name}"
-    pasta_dados = Path(pasta_dados)
+    account = boto3.client("sts").get_caller_identity()["Account"]
+    bucket = f"lightgbm-portfolio-{account}-{session.boto_region_name}"
+    data_folder = Path(data_folder)
 
-    canais = {}
-    for canal in ("treino", "validacao"):
-        canais["training" if canal == "treino" else "validation"] = sessao.upload_data(
-            str(pasta_dados / canal), bucket=bucket, key_prefix=f"dados/{canal}")
+    channels = {}
+    for folder, (channel, key_prefix) in CHANNELS.items():
+        channels[channel] = session.upload_data(str(data_folder / folder), bucket=bucket, key_prefix=key_prefix)
 
-    imagem = image_uris.retrieve(region=None, framework=None, model_id=MODELO, model_version=VERSAO,
-                                 image_scope="training", instance_type=INSTANCIA)
-    fonte = script_uris.retrieve(model_id=MODELO, model_version=VERSAO, script_scope="training")
-    artefato = model_uris.retrieve(model_id=MODELO, model_version=VERSAO, model_scope="training")
-    hp = hyperparameters.retrieve_default(model_id=MODELO, model_version=VERSAO)
+    image = image_uris.retrieve(region=None, framework=None, model_id=MODEL, model_version=VERSION,
+                                image_scope="training", instance_type=INSTANCE)
+    source = script_uris.retrieve(model_id=MODEL, model_version=VERSION, script_scope="training")
+    artifact = model_uris.retrieve(model_id=MODEL, model_version=VERSION, model_scope="training")
+    hp = hyperparameters.retrieve_default(model_id=MODEL, model_version=VERSION)
 
-    estimador = Estimator(role=role, image_uri=imagem, source_dir=fonte, model_uri=artefato,
+    estimator = Estimator(role=role, image_uri=image, source_dir=source, model_uri=artifact,
                           entry_point="transfer_learning.py", instance_count=1,
-                          instance_type=INSTANCIA, max_run=3600, hyperparameters=hp,
+                          instance_type=INSTANCE, max_run=3600, hyperparameters=hp,
                           output_path=f"s3://{bucket}/modelos")
     tuner = HyperparameterTuner(
-        estimador, "multi_logloss", faixas_sdk(),
+        estimator, "multi_logloss", sdk_ranges(),
         [{"Name": "multi_logloss", "Regex": "val's multi_logloss: ([0-9\\.]+)"}],
-        max_jobs=max_jobs, max_parallel_jobs=paralelos, objective_type="Minimize",
+        max_jobs=max_jobs, max_parallel_jobs=parallel_jobs, objective_type="Minimize",
         base_tuning_job_name=name_from_base("lgbm-portfolio"))
-    tuner.fit(canais, logs=True)
+    tuner.fit(channels, logs=True)
 
-    imagem_inf = image_uris.retrieve(region=None, framework=None, image_scope="inference",
-                                     model_id=MODELO, model_version=VERSAO, instance_type=INSTANCIA)
-    fonte_inf = script_uris.retrieve(model_id=MODELO, model_version=VERSAO, script_scope="inference")
-    preditor = tuner.deploy(initial_instance_count=1, instance_type=INSTANCIA, entry_point="inference.py",
-                            image_uri=imagem_inf, source_dir=fonte_inf,
-                            endpoint_name=name_from_base("lgbm-portfolio"))
+    inference_image = image_uris.retrieve(region=None, framework=None, image_scope="inference",
+                                          model_id=MODEL, model_version=VERSION, instance_type=INSTANCE)
+    inference_source = script_uris.retrieve(model_id=MODEL, model_version=VERSION, script_scope="inference")
+    predictor = tuner.deploy(initial_instance_count=1, instance_type=INSTANCE, entry_point="inference.py",
+                             image_uri=inference_image, source_dir=inference_source,
+                             endpoint_name=name_from_base("lgbm-portfolio"))
     try:
-        teste = np.loadtxt(pasta_dados / "teste" / "data.csv", delimiter=",")
-        y, X = teste[:, 0].astype(int), teste[:, 1:]
+        test = np.loadtxt(data_folder / "test" / "data.csv", delimiter=",")
+        y, X = test[:, 0].astype(int), test[:, 1:]
         rt = boto3.client("sagemaker-runtime")
         prob = []
         for i in range(0, len(X), 1500):
-            corpo = "\n".join(",".join(map(repr, linha)) for linha in X[i:i + 1500])
-            r = rt.invoke_endpoint(EndpointName=preditor.endpoint_name, ContentType="text/csv",
-                                   Body=corpo.encode())
+            body = "\n".join(",".join(map(repr, row)) for row in X[i:i + 1500])
+            r = rt.invoke_endpoint(EndpointName=predictor.endpoint_name, ContentType="text/csv",
+                                   Body=body.encode())
             prob.append(np.array(json.loads(r["Body"].read())["probabilities"]))
-        previsto = np.concatenate(prob).argmax(axis=1)
-        return {"acuracia": float((previsto == y).mean()), "job": tuner.best_training_job()}
+        predicted = np.concatenate(prob).argmax(axis=1)
+        return {"accuracy": float((predicted == y).mean()), "job": tuner.best_training_job()}
     finally:
-        preditor.delete_model()
-        preditor.delete_endpoint()
+        predictor.delete_model()
+        predictor.delete_endpoint()
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("--dados", required=True)
-    print(executar(p.parse_args().dados))
+    p.add_argument("--data", required=True)
+    print(run(p.parse_args().data))

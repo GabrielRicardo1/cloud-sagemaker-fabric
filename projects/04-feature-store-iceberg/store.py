@@ -1,8 +1,8 @@
-"""Feature store local com as regras do SageMaker Feature Store.
+"""Local feature store with the rules of SageMaker Feature Store.
 
-Loja online: um registro por id, o de event_time mais recente (SQLite).
-Loja offline: todo o histórico numa tabela Apache Iceberg (pyiceberg), com as
-colunas que o SageMaker acrescenta (write_time, api_invocation_time, is_deleted).
+Online store: one record per id, the one with the latest event_time (SQLite).
+Offline store: the full history in an Apache Iceberg table (pyiceberg), with the
+columns SageMaker appends (write_time, api_invocation_time, is_deleted).
 """
 import json
 import re
@@ -17,43 +17,43 @@ import pandas as pd
 import pyarrow as pa
 from pyiceberg.catalog.sql import SqlCatalog
 
-# regras da API CreateFeatureGroup (botocore)
-NOME = re.compile(r"[a-zA-Z0-9]([-_]*[a-zA-Z0-9]){0,63}")
-RESERVADOS = {"is_deleted", "write_time", "api_invocation_time"}
-TEMPO = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z")
+# rules of the CreateFeatureGroup API (botocore)
+NAME = re.compile(r"[a-zA-Z0-9]([-_]*[a-zA-Z0-9]){0,63}")
+RESERVED = {"is_deleted", "write_time", "api_invocation_time"}
+TIMESTAMP = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z")
 
-TIPO_ARROW = {"Integral": pa.int64(), "Fractional": pa.float64(), "String": pa.string()}
+ARROW_TYPE = {"Integral": pa.int64(), "Fractional": pa.float64(), "String": pa.string()}
 UTC = pa.timestamp("us", tz="UTC")
 
 warnings.filterwarnings("ignore", module="pyiceberg")
 
 
-def tipo_feature(serie):
-    """Mesma tradução do load_feature_definitions do SDK: inteiro, decimal ou texto."""
-    if pd.api.types.is_bool_dtype(serie):
-        raise TypeError(f"{serie.name}: booleano não é tipo de feature, converta para 0/1")
-    if pd.api.types.is_integer_dtype(serie):
+def feature_type(series):
+    """Same mapping as the SDK's load_feature_definitions: integer, fractional or string."""
+    if pd.api.types.is_bool_dtype(series):
+        raise TypeError(f"{series.name}: boolean is not a feature type, convert it to 0/1")
+    if pd.api.types.is_integer_dtype(series):
         return "Integral"
-    if pd.api.types.is_float_dtype(serie):
+    if pd.api.types.is_float_dtype(series):
         return "Fractional"
-    if pd.api.types.is_string_dtype(serie) or pd.api.types.is_object_dtype(serie):
+    if pd.api.types.is_string_dtype(series) or pd.api.types.is_object_dtype(series):
         return "String"
-    raise TypeError(f"{serie.name}: tipo {serie.dtype} não tem feature correspondente")
+    raise TypeError(f"{series.name}: dtype {series.dtype} has no matching feature type")
 
 
-def definicoes(df):
+def feature_definitions(df):
     defs = []
     for col in df.columns:
-        if not NOME.fullmatch(col) or len(col) > 64:
-            raise ValueError(f"nome de feature inválido: {col}")
-        if col in RESERVADOS:
-            raise ValueError(f"{col} é reservado pela loja offline")
-        defs.append({"FeatureName": col, "FeatureType": tipo_feature(df[col])})
+        if not NAME.fullmatch(col) or len(col) > 64:
+            raise ValueError(f"invalid feature name: {col}")
+        if col in RESERVED:
+            raise ValueError(f"{col} is reserved by the offline store")
+        defs.append({"FeatureName": col, "FeatureType": feature_type(df[col])})
     return defs
 
 
-def preparar(df):
-    """O que o curso faz com convert_dtypes, explícito: booleanos viram 0/1, ids e tempo viram texto."""
+def prepare(df):
+    """What the course does with convert_dtypes, made explicit: booleans become 0/1, ids and time become strings."""
     df = df.copy()
     for col in df.columns:
         if pd.api.types.is_bool_dtype(df[col]):
@@ -63,137 +63,137 @@ def preparar(df):
     return df
 
 
-def segundos(t):
-    if not TEMPO.fullmatch(t):
-        raise ValueError(f"event_time fora do formato ISO-8601 aceito: {t}")
+def to_seconds(t):
+    if not TIMESTAMP.fullmatch(t):
+        raise ValueError(f"event_time is not in the accepted ISO-8601 format: {t}")
     return datetime.fromisoformat(t.replace("Z", "+00:00")).timestamp()
 
 
-class Loja:
-    def __init__(self, pasta=None):
-        self.pasta = Path(pasta or tempfile.mkdtemp(prefix="loja_")).resolve()
-        self.pasta.mkdir(parents=True, exist_ok=True)
-        base = self.pasta.as_posix()
-        # caminho sem file:/// porque o pyarrow não entende /C:/ no Windows
-        self.catalogo = SqlCatalog("loja", uri=f"sqlite:///{base}/catalogo.db", warehouse=base)
-        if ("offline",) not in self.catalogo.list_namespaces():
-            self.catalogo.create_namespace("offline")
-        self.online = sqlite3.connect(self.pasta / "online.db")
+class Store:
+    def __init__(self, folder=None):
+        self.folder = Path(folder or tempfile.mkdtemp(prefix="store_")).resolve()
+        self.folder.mkdir(parents=True, exist_ok=True)
+        base = self.folder.as_posix()
+        # path without file:/// because pyarrow does not understand /C:/ on Windows
+        self.catalog = SqlCatalog("store", uri=f"sqlite:///{base}/catalog.db", warehouse=base)
+        if ("offline",) not in self.catalog.list_namespaces():
+            self.catalog.create_namespace("offline")
+        self.online = sqlite3.connect(self.folder / "online.db")
         self.online.execute(
-            "create table if not exists grupos (nome text primary key, id text, tempo text, defs text, tabela text)"
+            "create table if not exists groups (name text primary key, id text, time_col text, defs text, tbl text)"
         )
 
-    # grupos
+    # groups
 
-    def criar_grupo(self, nome, df, id_, tempo="event_time"):
-        if not NOME.fullmatch(nome) or len(nome) > 64:
-            raise ValueError(f"nome de grupo inválido: {nome}")
-        defs = definicoes(df)
-        tipos = {d["FeatureName"]: d["FeatureType"] for d in defs}
-        if id_ not in tipos or tempo not in tipos:
-            raise ValueError("id e event_time precisam estar entre as features")
-        if tipos[tempo] not in ("String", "Fractional"):
-            raise ValueError("event_time tem que ser texto ISO-8601 ou segundos Unix")
+    def create_group(self, name, df, id_, time_col="event_time"):
+        if not NAME.fullmatch(name) or len(name) > 64:
+            raise ValueError(f"invalid group name: {name}")
+        defs = feature_definitions(df)
+        types = {d["FeatureName"]: d["FeatureType"] for d in defs}
+        if id_ not in types or time_col not in types:
+            raise ValueError("id and event_time must be among the features")
+        if types[time_col] not in ("String", "Fractional"):
+            raise ValueError("event_time must be an ISO-8601 string or Unix seconds")
         schema = pa.schema(
-            [(d["FeatureName"], TIPO_ARROW[d["FeatureType"]]) for d in defs]
+            [(d["FeatureName"], ARROW_TYPE[d["FeatureType"]]) for d in defs]
             + [("write_time", UTC), ("api_invocation_time", UTC), ("is_deleted", pa.bool_())]
         )
-        tabela = "offline." + nome.replace("-", "_").lower()
-        self.catalogo.create_table(tabela, schema=schema)
-        self.online.execute(f'create table "{nome}" (id text primary key, tempo real, registro text)')
+        table = "offline." + name.replace("-", "_").lower()
+        self.catalog.create_table(table, schema=schema)
+        self.online.execute(f'create table "{name}" (id text primary key, ts real, record text)')
         self.online.execute(
-            "insert into grupos values (?, ?, ?, ?, ?)", (nome, id_, tempo, json.dumps(defs), tabela)
+            "insert into groups values (?, ?, ?, ?, ?)", (name, id_, time_col, json.dumps(defs), table)
         )
         self.online.commit()
         return defs
 
-    def _grupo(self, nome):
-        lin = self.online.execute("select id, tempo, defs, tabela from grupos where nome = ?", (nome,)).fetchone()
-        if lin is None:
-            raise KeyError(f"grupo {nome} não existe")
-        return {"id": lin[0], "tempo": lin[1], "defs": json.loads(lin[2]), "tabela": lin[3]}
+    def _group(self, name):
+        row = self.online.execute("select id, time_col, defs, tbl from groups where name = ?", (name,)).fetchone()
+        if row is None:
+            raise KeyError(f"group {name} does not exist")
+        return {"id": row[0], "time_col": row[1], "defs": json.loads(row[2]), "table": row[3]}
 
-    def listar(self, prefixo=""):
-        return [n for (n,) in self.online.execute("select nome from grupos order by nome") if n.startswith(prefixo)]
+    def list_groups(self, prefix=""):
+        return [n for (n,) in self.online.execute("select name from groups order by name") if n.startswith(prefix)]
 
-    def apagar_grupo(self, nome):
-        """Como o DeleteFeatureGroup: some a loja online, a tabela offline fica."""
-        self._grupo(nome)
-        self.online.execute(f'drop table "{nome}"')
-        self.online.execute("delete from grupos where nome = ?", (nome,))
+    def delete_group(self, name):
+        """Like DeleteFeatureGroup: the online store goes away, the offline table stays."""
+        self._group(name)
+        self.online.execute(f'drop table "{name}"')
+        self.online.execute("delete from groups where name = ?", (name,))
         self.online.commit()
 
-    def tabela(self, nome):
-        return self.catalogo.load_table(self._grupo(nome)["tabela"])
+    def table(self, name):
+        return self.catalog.load_table(self._group(name)["table"])
 
-    def tabela_por_nome(self, tabela):
-        return self.catalogo.load_table(tabela)
+    def table_by_name(self, table):
+        return self.catalog.load_table(table)
 
-    # ingestão e leitura
+    # ingestion and reads
 
-    def ingerir(self, nome, df, agora=None, alvo=("online", "offline")):
-        """PutRecord em lote. Na online só entra o registro com event_time maior que o guardado;
-        o resto é histórico e vai só para a offline."""
-        g = self._grupo(nome)
+    def ingest(self, name, df, now=None, target=("online", "offline")):
+        """Batch PutRecord. The online store only takes a record whose event_time is later than the
+        stored one; the rest is history and goes only to the offline store."""
+        g = self._group(name)
         cols = [d["FeatureName"] for d in g["defs"]]
         if list(df.columns) != cols:
-            raise ValueError("colunas diferentes das definições do grupo")
-        tempos = [segundos(t) if isinstance(t, str) else float(t) for t in df[g["tempo"]]]
-        if "online" in alvo:
-            registros = df.to_dict("records")
-            linhas = [
-                (str(r[g["id"]]), t, json.dumps(r, default=_json)) for r, t in zip(registros, tempos)
+            raise ValueError("columns differ from the group's feature definitions")
+        times = [to_seconds(t) if isinstance(t, str) else float(t) for t in df[g["time_col"]]]
+        if "online" in target:
+            records = df.to_dict("records")
+            rows = [
+                (str(r[g["id"]]), t, json.dumps(r, default=_json)) for r, t in zip(records, times)
             ]
             self.online.executemany(
-                f'insert into "{nome}" values (?, ?, ?) on conflict(id) do update set '
-                f'tempo = excluded.tempo, registro = excluded.registro where excluded.tempo > "{nome}".tempo',
-                linhas,
+                f'insert into "{name}" values (?, ?, ?) on conflict(id) do update set '
+                f'ts = excluded.ts, record = excluded.record where excluded.ts > "{name}".ts',
+                rows,
             )
             self.online.commit()
-        if "offline" in alvo:
-            agora = agora or datetime.now(timezone.utc)
-            t = self.tabela(nome)
+        if "offline" in target:
+            now = now or datetime.now(timezone.utc)
+            t = self.table(name)
             extra = pd.DataFrame(
-                {"write_time": [agora] * len(df), "api_invocation_time": [agora] * len(df), "is_deleted": False},
+                {"write_time": [now] * len(df), "api_invocation_time": [now] * len(df), "is_deleted": False},
                 index=df.index,
             )
             tab = pa.Table.from_pandas(pd.concat([df, extra], axis=1), preserve_index=False)
             t.append(tab.cast(t.schema().as_arrow()))
 
-    def obter(self, nome, valor_id):
-        """GetRecord: só o mais recente, ou None."""
-        lin = self.online.execute(f'select registro from "{nome}" where id = ?', (str(valor_id),)).fetchone()
-        return json.loads(lin[0]) if lin else None
+    def get_record(self, name, id_value):
+        """GetRecord: only the latest one, or None."""
+        row = self.online.execute(f'select record from "{name}" where id = ?', (str(id_value),)).fetchone()
+        return json.loads(row[0]) if row else None
 
-    def online_df(self, nome):
-        return pd.DataFrame([json.loads(r) for (r,) in self.online.execute(f'select registro from "{nome}"')])
+    def online_df(self, name):
+        return pd.DataFrame([json.loads(r) for (r,) in self.online.execute(f'select record from "{name}"')])
 
-    def offline(self, nome, snapshot_id=None):
-        scan = self.tabela(nome).scan(snapshot_id=snapshot_id) if snapshot_id else self.tabela(nome).scan()
+    def offline(self, name, snapshot_id=None):
+        scan = self.table(name).scan(snapshot_id=snapshot_id) if snapshot_id else self.table(name).scan()
         return scan.to_pandas()
 
 
-def compactar(tabela):
-    """Reescreve a tabela num arquivo só (o que o OPTIMIZE ... BIN_PACK faz no Athena).
-    É um snapshot novo: os antigos continuam lá para a viagem no tempo."""
-    tabela.overwrite(tabela.scan().to_arrow())
-    return tabela
+def compact(table):
+    """Rewrites the table as a single file (what OPTIMIZE ... BIN_PACK does in Athena).
+    It is a new snapshot: the old ones are still there for time travel."""
+    table.overwrite(table.scan().to_arrow())
+    return table
 
 
-def expirar(tabela):
-    """Esquece os snapshots anteriores ao atual (o VACUUM do Athena faz isso e apaga os arquivos)."""
-    atual = tabela.current_snapshot()
-    tabela.maintenance.expire_snapshots().older_than(
-        datetime.fromtimestamp(atual.timestamp_ms / 1000, timezone.utc)
+def expire_snapshots(table):
+    """Drops the snapshots older than the current one (Athena's VACUUM does this and deletes the files)."""
+    current = table.current_snapshot()
+    table.maintenance.expire_snapshots().older_than(
+        datetime.fromtimestamp(current.timestamp_ms / 1000, timezone.utc)
     ).commit()
-    return tabela
+    return table
 
 
-def disco(tabela):
-    """MB em disco da pasta da tabela, separando dados e metadados."""
-    raiz = Path(tabela.location())
-    soma = lambda p: sum(f.stat().st_size for f in p.rglob("*") if f.is_file()) / 1e6 if p.exists() else 0.0
-    return {"dados": soma(raiz / "data"), "metadados": soma(raiz / "metadata")}
+def disk_usage(table):
+    """MB on disk of the table folder, with data and metadata apart."""
+    root = Path(table.location())
+    total = lambda p: sum(f.stat().st_size for f in p.rglob("*") if f.is_file()) / 1e6 if p.exists() else 0.0
+    return {"data": total(root / "data"), "metadata": total(root / "metadata")}
 
 
 def _json(v):
@@ -202,9 +202,9 @@ def _json(v):
     raise TypeError(type(v))
 
 
-def ponto_no_tempo(eventos, features, sql):
-    """Roda no DuckDB a mesma consulta que iria para o Athena."""
+def point_in_time(events, features, sql):
+    """Runs in DuckDB the same query that would go to Athena."""
     con = duckdb.connect()
-    con.register("eventos", eventos)
+    con.register("events", events)
     con.register("features", features)
     return con.sql(sql).df()

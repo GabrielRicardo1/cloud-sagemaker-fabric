@@ -1,7 +1,7 @@
-# Notebook do Fabric (Data Science), em formato .py com células "# %%".
-# Não executado: não tenho conta no Fabric. É a tradução para o Fabric do que
-# roda local em pipeline_mlflow_diabetes.py, com as mudanças descritas no README.
-# `spark` e `display` existem só dentro do notebook do Fabric.
+# Fabric notebook (Data Science), saved as .py with "# %%" cells.
+# Not executed: I have no Fabric account. It is the Fabric translation of what
+# runs locally in pipeline_mlflow_diabetes.py, with the changes described in the README.
+# `spark` and `display` exist only inside the Fabric notebook.
 
 # %%
 import mlflow
@@ -13,85 +13,85 @@ from sklearn.model_selection import train_test_split
 from sklearn.tree import DecisionTreeRegressor
 
 FEATURES = ["AGE", "SEX", "BMI", "BP", "S1", "S2", "S3", "S4", "S5", "S6"]
-EXPERIMENTO = "dsacloudprojeto10"
-MODELO_REGISTRADO = "diabetes-progressao"
+EXPERIMENT = "dsacloudprojeto10"
+REGISTERED_MODEL = "diabetes-progressao"
 
-# O Fabric chama mlflow.autolog() ao abrir o notebook. Com exclusive=True ele não
-# grava nada nas runs abertas à mão; desligo para não haver runs duplicadas.
+# Fabric calls mlflow.autolog() when the notebook opens. With exclusive=True it
+# logs nothing to runs opened by hand; I turn it off to avoid duplicate runs.
 mlflow.autolog(disable=True)
 
 # %%
-# Mesmo caminho do curso, montado com f-string em vez de misturar f"" e %.
-conta, container, pasta = "azureopendatastorage", "mlsamples", "diabetes"
-caminho = f"wasbs://{container}@{conta}.blob.core.windows.net/{pasta}"
-spark.conf.set(f"fs.azure.sas.{container}.{conta}.blob.core.windows.net", "")
+# Same path as the course, built with an f-string instead of mixing f"" and %.
+account, container, folder = "azureopendatastorage", "mlsamples", "diabetes"
+path = f"wasbs://{container}@{account}.blob.core.windows.net/{folder}"
+spark.conf.set(f"fs.azure.sas.{container}.{account}.blob.core.windows.net", "")
 
-df_spark = spark.read.parquet(caminho)
+df_spark = spark.read.parquet(path)
 display(df_spark)
 
 # %%
-# 442 linhas: cabe no driver, o resto segue em pandas como no curso.
+# 442 rows: fits in the driver, the rest continues in pandas as in the course.
 df = df_spark.toPandas()
 assert df.shape == (442, 11)
 
-# DataFrame em vez de .values: a assinatura do modelo leva os nomes das colunas,
-# que o PREDICT usa para casar com a tabela a pontuar.
+# DataFrame instead of .values: the model signature keeps the column names,
+# which PREDICT uses to match the table being scored.
 X_train, X_test, y_train, y_test = train_test_split(df[FEATURES], df["Y"], test_size=0.30, random_state=0)
 
 # %%
-mlflow.set_experiment(EXPERIMENTO)
+mlflow.set_experiment(EXPERIMENT)
 
 
-def treinar_avaliar_modelo(modelo, nome_modelo):
-    with mlflow.start_run(run_name=nome_modelo) as run:
-        modelo.fit(X_train, y_train)
-        p_tr, p_te = modelo.predict(X_train), modelo.predict(X_test)
-        mlflow.log_param("estimator", nome_modelo)
-        mlflow.log_params({k: v for k, v in modelo.get_params().items() if v is not None})
+def train_evaluate_model(model, model_name):
+    with mlflow.start_run(run_name=model_name) as run:
+        model.fit(X_train, y_train)
+        p_tr, p_te = model.predict(X_train), model.predict(X_test)
+        mlflow.log_param("estimator", model_name)
+        mlflow.log_params({k: v for k, v in model.get_params().items() if v is not None})
         mlflow.log_metric("training_r2_score", r2_score(y_train, p_tr))
         mlflow.log_metric("test_r2_score", r2_score(y_test, p_te))
         mlflow.log_metric("test_rmse", mean_squared_error(y_test, p_te) ** 0.5)
-        # o PREDICT exige assinatura; o log_model do curso não grava nenhuma
+        # PREDICT requires a signature; the course's log_model does not save one
         mlflow.sklearn.log_model(
-            modelo,
-            nome_modelo,
+            model,
+            model_name,
             signature=infer_signature(X_train, p_tr),
             input_example=X_train.head(3),
         )
     return run.info.run_id
 
 
-treinar_avaliar_modelo(LinearRegression(), "LinearRegression")
-# random_state fixo: sem ele o R² de teste da árvore muda a cada execução
-treinar_avaliar_modelo(DecisionTreeRegressor(max_depth=5, random_state=0), "DecisionTreeRegressor")
+train_evaluate_model(LinearRegression(), "LinearRegression")
+# fixed random_state: without it the tree's test R² changes on every run
+train_evaluate_model(DecisionTreeRegressor(max_depth=5, random_state=0), "DecisionTreeRegressor")
 
 # %%
-exp = mlflow.get_experiment_by_name(EXPERIMENTO)
-resultados = mlflow.search_runs(
+exp = mlflow.get_experiment_by_name(EXPERIMENT)
+results = mlflow.search_runs(
     [exp.experiment_id], order_by=["start_time DESC"], max_results=2
 )[["run_id", "params.estimator", "metrics.training_r2_score", "metrics.test_r2_score", "metrics.test_rmse"]]
-resultados
+results
 
 # %%
-# Melhor run pelo R² de teste, registrada no catálogo de modelos do workspace.
-melhor = resultados.sort_values("metrics.test_r2_score", ascending=False).iloc[0]
-versao = mlflow.register_model(f"runs:/{melhor['run_id']}/{melhor['params.estimator']}", MODELO_REGISTRADO)
-print(versao.name, versao.version)
+# Best run by test R², registered in the workspace model catalog.
+best = results.sort_values("metrics.test_r2_score", ascending=False).iloc[0]
+version = mlflow.register_model(f"runs:/{best['run_id']}/{best['params.estimator']}", REGISTERED_MODEL)
+print(version.name, version.version)
 
 # %%
-# Deploy em lote com o PREDICT (SynapseML). Aqui pontuo a própria tabela de
-# entrada; num caso real seria a tabela de pacientes novos no Lakehouse.
+# Batch deployment with PREDICT (SynapseML). Here I score the input table itself;
+# in a real case it would be the table of new patients in the Lakehouse.
 from synapse.ml.predict import MLFlowTransformer
 
 predict = MLFlowTransformer(
     inputCols=FEATURES,
     outputCol="progressao_prevista",
-    modelName=MODELO_REGISTRADO,
-    modelVersion=int(versao.version),
+    modelName=REGISTERED_MODEL,
+    modelVersion=int(version.version),
 )
-previsoes = predict.transform(df_spark)
-display(previsoes.select(*FEATURES, "Y", "progressao_prevista"))
+predictions = predict.transform(df_spark)
+display(predictions.select(*FEATURES, "Y", "progressao_prevista"))
 
 # %%
-# Tabela Delta no Lakehouse anexado ao notebook.
-previsoes.write.mode("overwrite").format("delta").saveAsTable("diabetes_previsoes")
+# Delta table in the Lakehouse attached to the notebook.
+predictions.write.mode("overwrite").format("delta").saveAsTable("diabetes_previsoes")

@@ -1,14 +1,14 @@
-"""O treino do LightGBM do SageMaker JumpStart, refeito na máquina.
+"""The SageMaker JumpStart LightGBM training, redone on the local machine.
 
-Li o script que o JumpStart roda (transfer_learning.py, pacote de classificação v2.2.0,
-no bucket público jumpstart-cache-prod-us-east-1). O que ele faz, e que este módulo repete:
+I read the script JumpStart runs (transfer_learning.py, classification package v2.2.0,
+in the public bucket jumpstart-cache-prod-us-east-1). What it does, and what this module repeats:
 
-- sem canal de validação, sorteia 20% do treino com pandas.sample(random_state=200);
-- monta os parâmetros do LightGBM a partir dos hiperparâmetros (objetivo multiclass,
-  métrica multi_logloss) e treina com parada antecipada olhando a validação;
-- usa o "modelo pré-treinado" como init_model só se ele tiver um __models_info__.json
-  dizendo que já foi treinado. O artefato do lightgbm-classification-model é um JSON de
-  240 bytes com {"problem_type": "multi-class classification"}: o treino começa do zero.
+- without a validation channel, it samples 20% of the training data with pandas.sample(random_state=200);
+- it builds the LightGBM parameters from the hyperparameters (multiclass objective,
+  multi_logloss metric) and trains with early stopping on the validation set;
+- it uses the "pretrained model" as init_model only if it has a __models_info__.json
+  saying it was already trained. The lightgbm-classification-model artifact is a 240-byte
+  JSON with {"problem_type": "multi-class classification"}: training starts from scratch.
 """
 import time
 
@@ -18,17 +18,17 @@ import optuna
 import pandas as pd
 from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
 
-# padrão do lightgbm-classification-model 2.1.6 (specs do JumpStart), com o
-# num_boost_round = 500 que o curso coloca no lugar dos 5000 do padrão
-PADRAO = {
+# defaults of lightgbm-classification-model 2.1.6 (JumpStart specs), with the
+# num_boost_round = 500 the course uses instead of the default 5000
+DEFAULTS = {
     "num_boost_round": 500, "early_stopping_rounds": 30, "learning_rate": 0.009,
     "num_leaves": 67, "feature_fraction": 0.74, "bagging_fraction": 0.53, "bagging_freq": 5,
     "max_depth": 11, "min_data_in_leaf": 26, "max_delta_step": 0.0, "lambda_l1": 0.0,
     "lambda_l2": 0.0, "min_gain_to_split": 0.0, "max_bin": 255,
 }
 
-# faixas do HyperparameterTuner no notebook do curso
-ESPACO_CURSO = {
+# HyperparameterTuner ranges in the course notebook
+COURSE_SPACE = {
     "learning_rate": ("log", 1e-4, 1.0),
     "num_boost_round": ("int", 2, 30),
     "early_stopping_rounds": ("int", 2, 30),
@@ -40,82 +40,82 @@ ESPACO_CURSO = {
     "min_data_in_leaf": ("int", 5, 50),
 }
 
-FRACAO_VALIDACAO = 0.2
-SEMENTE_VALIDACAO = 200
+VALIDATION_FRACTION = 0.2
+VALIDATION_SEED = 200
 
 
-def dividir_como_jumpstart(X, y):
-    """Mesmo sorteio do data_prep do JumpStart: 20% do treino vira validação."""
+def split_like_jumpstart(X, y):
+    """Same sampling as JumpStart's data_prep: 20% of the training data becomes validation."""
     df = pd.DataFrame(X)
-    df.insert(0, "alvo", y)
-    val = df.sample(frac=FRACAO_VALIDACAO, random_state=SEMENTE_VALIDACAO)
+    df.insert(0, "target", y)
+    val = df.sample(frac=VALIDATION_FRACTION, random_state=VALIDATION_SEED)
     tr = df.drop(val.index)
-    return (tr.iloc[:, 1:].to_numpy(), tr["alvo"].to_numpy(),
-            val.iloc[:, 1:].to_numpy(), val["alvo"].to_numpy())
+    return (tr.iloc[:, 1:].to_numpy(), tr["target"].to_numpy(),
+            val.iloc[:, 1:].to_numpy(), val["target"].to_numpy())
 
 
-def parametros(hp, n_classes):
+def lgb_params(hp, n_classes):
     p = {k: v for k, v in hp.items() if k not in ("num_boost_round", "early_stopping_rounds")}
     p.update(objective="multiclass", num_class=n_classes, metric="multi_logloss",
              boosting_type="gbdt", verbosity=-1, num_threads=0)
     return p
 
 
-def treinar(hp, X_tr, y_tr, X_val, y_val):
-    hp = {**PADRAO, **hp}
-    inicio = time.time()
+def train(hp, X_tr, y_tr, X_val, y_val):
+    hp = {**DEFAULTS, **hp}
+    start = time.time()
     ds_tr = lgb.Dataset(X_tr, y_tr)
     ds_val = lgb.Dataset(X_val, y_val, reference=ds_tr)
-    modelo = lgb.train(
-        parametros(hp, len(np.unique(y_tr))), ds_tr,
+    model = lgb.train(
+        lgb_params(hp, len(np.unique(y_tr))), ds_tr,
         num_boost_round=int(hp["num_boost_round"]),
         valid_sets=[ds_val], valid_names=["val"],
         callbacks=[lgb.early_stopping(int(hp["early_stopping_rounds"]), verbose=False)],
     )
     info = {
-        "rodadas": modelo.best_iteration or modelo.current_iteration(),
-        "logloss_val": modelo.best_score["val"]["multi_logloss"],
-        "segundos": round(time.time() - inicio, 1),
+        "rounds": model.best_iteration or model.current_iteration(),
+        "val_logloss": model.best_score["val"]["multi_logloss"],
+        "seconds": round(time.time() - start, 1),
     }
-    return modelo, info
+    return model, info
 
 
-def avaliar(modelo, X, y):
-    prob = modelo.predict(X, num_iteration=modelo.best_iteration)
-    prev = prob.argmax(axis=1)
+def evaluate(model, X, y):
+    prob = model.predict(X, num_iteration=model.best_iteration)
+    pred = prob.argmax(axis=1)
     return {
-        "acuracia": accuracy_score(y, prev),
-        "f1_macro": f1_score(y, prev, average="macro"),
-        "f1_micro": f1_score(y, prev, average="micro"),
-        "matriz": confusion_matrix(y, prev),
-        "previsto": prev,
+        "accuracy": accuracy_score(y, pred),
+        "f1_macro": f1_score(y, pred, average="macro"),
+        "f1_micro": f1_score(y, pred, average="micro"),
+        "matrix": confusion_matrix(y, pred),
+        "predicted": pred,
     }
 
 
-def sugerir(trial, espaco):
+def suggest(trial, space):
     hp = {}
-    for nome, (tipo, lo, hi) in espaco.items():
-        if tipo == "log":
-            hp[nome] = trial.suggest_float(nome, lo, hi, log=True)
-        elif tipo == "int":
-            hp[nome] = trial.suggest_int(nome, lo, hi)
+    for name, (kind, lo, hi) in space.items():
+        if kind == "log":
+            hp[name] = trial.suggest_float(name, lo, hi, log=True)
+        elif kind == "int":
+            hp[name] = trial.suggest_int(name, lo, hi)
         else:
-            # o LightGBM recusa fração 0; o mínimo aceito fica logo acima
-            hp[nome] = trial.suggest_float(nome, max(lo, 1e-3), hi)
+            # LightGBM rejects a fraction of 0; the minimum accepted is just above it
+            hp[name] = trial.suggest_float(name, max(lo, 1e-3), hi)
     return hp
 
 
-def buscar(X_tr, y_tr, X_val, y_val, espaco=ESPACO_CURSO, tentativas=10, semente=0):
-    """No lugar do AMT do SageMaker (bayesiano), um estudo do Optuna (TPE) com as mesmas faixas."""
-    historico = []
+def search(X_tr, y_tr, X_val, y_val, space=COURSE_SPACE, trials=10, seed=0):
+    """In place of SageMaker's AMT (Bayesian), an Optuna study (TPE) with the same ranges."""
+    history = []
 
-    def objetivo(trial):
-        hp = sugerir(trial, espaco)
-        _, info = treinar(hp, X_tr, y_tr, X_val, y_val)
-        historico.append({**hp, **info})
-        return info["logloss_val"]
+    def objective(trial):
+        hp = suggest(trial, space)
+        _, info = train(hp, X_tr, y_tr, X_val, y_val)
+        history.append({**hp, **info})
+        return info["val_logloss"]
 
     optuna.logging.set_verbosity(optuna.logging.WARNING)
-    estudo = optuna.create_study(direction="minimize", sampler=optuna.samplers.TPESampler(seed=semente))
-    estudo.optimize(objetivo, n_trials=tentativas)
-    return estudo.best_params, pd.DataFrame(historico)
+    study = optuna.create_study(direction="minimize", sampler=optuna.samplers.TPESampler(seed=seed))
+    study.optimize(objective, n_trials=trials)
+    return study.best_params, pd.DataFrame(history)

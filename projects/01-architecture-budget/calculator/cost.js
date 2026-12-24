@@ -1,50 +1,51 @@
-// Mesma conta de orcamento.py, para a calculadora no navegador.
-// test_orcamento.py roda este arquivo no Node e compara com o Python.
-(function (raiz) {
-  function custoFaixas(faixas, qtd) {
+// Same math as budget.py, for the calculator in the browser.
+// test_budget.py runs this file in Node and compares it with Python.
+// The scenario and price objects keep the Portuguese schema of scenarios.json and aws_prices.json.
+(function (root) {
+  function tieredCost(tiers, qty) {
     let total = 0;
-    for (const [ini, fim, preco] of faixas) {
-      if (qtd <= ini) break;
-      const topo = fim === null ? qtd : Math.min(qtd, fim);
-      total += (topo - ini) * preco;
+    for (const [start, end, price] of tiers) {
+      if (qty <= start) break;
+      const top = end === null ? qty : Math.min(qty, end);
+      total += (top - start) * price;
     }
     return total;
   }
 
-  const produto = (v, nomes) => nomes.reduce((acc, n) => acc * v[n], 1);
+  const product = (v, names) => names.reduce((acc, n) => acc * v[n], 1);
 
-  function valores(cen, ajustes) {
+  function assumptions(scen, overrides) {
     const v = {};
-    for (const [k, p] of Object.entries(cen.parametros)) v[k] = p.valor;
-    for (const [k, o] of Object.entries(cen.opcoes || {})) v[k] = o.valor;
-    Object.assign(v, ajustes || {});
-    for (const [k, d] of Object.entries(cen.derivados || {})) v[k] = (d.fator ?? 1) * produto(v, d.qtd);
+    for (const [k, p] of Object.entries(scen.parametros)) v[k] = p.valor;
+    for (const [k, o] of Object.entries(scen.opcoes || {})) v[k] = o.valor;
+    Object.assign(v, overrides || {});
+    for (const [k, d] of Object.entries(scen.derivados || {})) v[k] = (d.fator ?? 1) * product(v, d.qtd);
     return v;
   }
 
-  function orcar(cen, precos, regiao, compromisso, ajustes) {
-    const v = valores(cen, ajustes);
-    const linhas = [];
-    for (const ln of cen.linhas) {
-      const quando = ln.quando || {};
-      if (Object.keys(quando).some((k) => v[k] !== quando[k])) continue;
-      const qtd = (ln.fator ?? 1) * produto(v, ln.qtd);
-      const item = precos.itens[ln.preco];
-      const p = item[regiao];
-      let custo = NaN;
+  function estimate(scen, prices, region, commitment, overrides) {
+    const v = assumptions(scen, overrides);
+    const lines = [];
+    for (const ln of scen.linhas) {
+      const when = ln.quando || {};
+      if (Object.keys(when).some((k) => v[k] !== when[k])) continue;
+      const qty = (ln.fator ?? 1) * product(v, ln.qtd);
+      const item = prices.itens[ln.preco];
+      const p = item[region];
+      let cost = NaN;
       if (p) {
-        const plano = (p.savings_plan || {})[compromisso];
-        custo = custoFaixas(plano !== undefined ? [[0, null, plano]] : p.faixas, qtd);
+        const plan = (p.savings_plan || {})[commitment];
+        cost = tieredCost(plan !== undefined ? [[0, null, plan]] : p.faixas, qty);
       }
-      linhas.push({ servico: ln.servico, item: ln.item, camada: ln.camada, quantidade: qtd,
-        unidade: item.unidade, custo, disponivel: !!p, sku: p ? p.sku : null });
+      lines.push({ service: ln.servico, item: ln.item, layer: ln.camada, quantity: qty,
+        unit: item.unidade, cost, available: !!p, sku: p ? p.sku : null });
     }
-    const disponivel = linhas.every((l) => l.disponivel);
-    const total = disponivel ? linhas.reduce((s, l) => s + l.custo, 0) : NaN;
-    return { linhas, total, disponivel, valores: v };
+    const available = lines.every((l) => l.available);
+    const total = available ? lines.reduce((s, l) => s + l.cost, 0) : NaN;
+    return { lines, total, available, values: v };
   }
 
-  const api = { custoFaixas, valores, orcar };
+  const api = { tieredCost, assumptions, estimate };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  else raiz.Custo = api;
+  else root.Cost = api;
 })(this);

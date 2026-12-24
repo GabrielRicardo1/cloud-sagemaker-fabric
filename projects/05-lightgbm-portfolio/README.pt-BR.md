@@ -1,10 +1,12 @@
 # Projeto 5: LightGBM no SageMaker para prever o retorno de um portfólio
 
+[English](README.md) · **Português**
+
 O pedido do curso: o setor de finanças tem o histórico dos retornos de cada ativo de um portfólio e o retorno do portfólio, que foi de 0 a 9% ao longo dos anos, e a diretoria quer saber em 48 horas se dá para construir um modelo que receba os retornos dos ativos e preveja o do portfólio. A aula usa o LightGBM "pré-treinado" do SageMaker JumpStart, com ajuste fino, busca de hiperparâmetros (AMT) e um endpoint, chega a 95,28% de acurácia e responde que sim.
 
 O curso pede para não executar, porque as instâncias não são gratuitas. Rodei na máquina o que o SageMaker faria, com o script de treino lido do bucket público do JumpStart. O código de nuvem está em [`sagemaker_jumpstart.py`](sagemaker_jumpstart.py), **não executado**.
 
-![As primeiras linhas do teste do curso](figuras/portfolio-do-curso.png)
+![As primeiras linhas do teste do curso](figures/course-portfolio.png)
 
 ## O que saiu
 
@@ -15,9 +17,9 @@ O curso pede para não executar, porque as instâncias não são gratuitas. Rode
 - **No Ibovespa, a árvore não sai da faixa que viu no treino.** De 2014 a 2019 o índice variou de -8,8% a +6,6% num dia; de 2020 em diante, 10 pregões ficaram fora disso. A regressão linear reestimada a cada trimestre tem RMSE de 0,20 p.p. e R² de 0,98; o LightGBM, 0,62 p.p. e 0,84, com 9,0 p.p. de erro em 12/03/2020.
 - **O risco de custo é o endpoint, não o treino.** A busca do curso levou 6 min 58 s com até 2 treinos em paralelo: no máximo US$ 0,05 de `ml.m5.xlarge`. O endpoint custa US$ 0,23 por hora; esquecido ligado por 30 dias, US$ 166. O notebook do curso só o apaga na última célula.
 
-![A busca do curso contra o padrão](figuras/busca-do-curso.png)
+![A busca do curso contra o padrão](figures/course-search.png)
 
-![Previsão do retorno do Ibovespa, de 2020 a 2026](figuras/ibov-previsto.png)
+![Previsão do retorno do Ibovespa, de 2020 a 2026](figures/ibov-predicted.png)
 
 ## Regressão ou classificação?
 
@@ -40,18 +42,18 @@ As aulas justificam a classificação porque o alvo tem 10 valores inteiros. Par
 | arquivo | o que faz |
 |---|---|
 | [`lightgbm-portfolio.ipynb`](lightgbm-portfolio.ipynb) | o projeto executado: os dados, o JumpStart por dentro, o treino refeito, custo e a pergunta com dado de mercado |
-| [`mnist_curso.py`](mnist_curso.py) | baixa o MNIST (11 MB), confere o SHA-256 e reconstrói os CSVs do curso; `--canais` grava treino, validação e teste para o SageMaker |
+| [`course_mnist.py`](course_mnist.py) | baixa o MNIST (11 MB), confere o SHA-256 e reconstrói os CSVs do curso; `--channels` grava treino, validação e teste para o SageMaker |
 | [`lightgbm_jumpstart.py`](lightgbm_jumpstart.py) | o treino do JumpStart na máquina: mesma divisão, mesmos parâmetros, busca com Optuna nas faixas do curso |
-| [`retorno_carteira.py`](retorno_carteira.py) | retornos diários das ações e do Ibovespa, carteira de pesos conhecidos, regressão fixa e em janela, LightGBM |
+| [`portfolio_returns.py`](portfolio_returns.py) | retornos diários das ações e do Ibovespa, carteira de pesos conhecidos, regressão fixa e em janela, LightGBM |
 | [`sagemaker_jumpstart.py`](sagemaker_jumpstart.py) | o fluxo no SageMaker (não executado) |
 | [`test_lightgbm_portfolio.py`](test_lightgbm_portfolio.py) | 13 testes: CSV reconstruído igual ao do curso, divisão do JumpStart, F1 micro igual à acurácia, pesos recuperados, árvore presa à faixa do treino |
-| `dados/precos_diarios.csv.gz` | preços ajustados de 81 ações, Ibovespa e dólar, de 2014 a 2026, do [Lastro](https://gabrielricardo1.github.io/lastro/) (a partir do COTAHIST da B3) |
-| `dados/precos_sagemaker.json` | preços de treino e endpoint da Price List API |
+| `data/daily_prices.csv.gz` | preços ajustados de 81 ações, Ibovespa e dólar, de 2014 a 2026, do [Lastro](https://gabrielricardo1.github.io/lastro/) (a partir do COTAHIST da B3) |
+| `data/sagemaker_prices.json` | preços de treino e endpoint da Price List API |
 
 ## Como rodar
 
 ```
-python mnist_curso.py          # baixa o MNIST para dados/mnist/
+python course_mnist.py         # baixa o MNIST para data/mnist/
 python -m pytest
 jupyter lab lightgbm-portfolio.ipynb
 ```

@@ -1,9 +1,9 @@
-// English for the texts that come from cenarios.json and precos_aws.json (scenarios, assumptions,
+// English for the texts that come from scenarios.json and aws_prices.json (scenarios, assumptions,
 // line items, cost layers, regions). Keyed by the Portuguese text; i18n.test.mjs checks that every
 // text in the data has an entry here and that nothing is left over.
-window.I18N_DADOS = window.I18N_DADOS || {};
-window.I18N_DADOS.en = {
-  // camadas
+window.I18N_DATA = window.I18N_DATA || {};
+window.I18N_DATA.en = {
+  // layers
   "Ingestão": "Ingestion",
   "Armazenamento": "Storage",
   "Processamento": "Processing",
@@ -11,7 +11,7 @@ window.I18N_DADOS.en = {
   "Consumo": "Consumption",
   "Operação": "Operations",
 
-  // cenário pequeno
+  // small scenario
   "Dashboard de vendas de um e-commerce": "Sales dashboard for an e-commerce store",
   "Pequena escala": "Small scale",
   "Loja online com cerca de 150 mil pedidos por mês e um PostgreSQL transacional que já existe. A diretoria quer um painel diário de vendas, funil, ticket médio e estoque. Quatro analistas montam os painéis e 40 gestores consultam. Dado do dia anterior basta.": "Online store with about 150,000 orders a month and an existing transactional PostgreSQL database. Leadership wants a daily dashboard of sales, funnel, average order value and inventory. Four analysts build the dashboards and 40 managers view them. Data from the previous day is enough.",
@@ -57,7 +57,7 @@ window.I18N_DADOS.en = {
   "Logs": "Logs",
   "Credenciais": "Credentials",
 
-  // cenário médio
+  // medium scenario
   "Previsão de vendas em tempo real para uma rede de varejo": "Real-time sales forecasting for a retail chain",
   "Média escala": "Medium scale",
   "Rede com 400 lojas. Cada venda sai do caixa em streaming, cerca de 6 milhões de eventos por dia. Um modelo de demanda por loja e produto responde aos sistemas de reposição por API e é retreinado toda semana. Quatro cientistas de dados, analistas no Redshift e painéis para a gestão.": "Chain with 400 stores. Every sale is streamed from the checkout, about 6 million events a day. A demand model by store and product answers the replenishment systems through an API and is retrained every week. Four data scientists, analysts on Redshift and dashboards for management.",
@@ -109,7 +109,7 @@ window.I18N_DADOS.en = {
   "Computação": "Compute",
   "Armazenamento gerenciado": "Managed storage",
 
-  // cenário grande
+  // large scenario
   "Corpus para ajuste fino de um LLM e chatbot com RAG": "Fine-tuning corpus for an LLM and a RAG chatbot",
   "Larga escala": "Large scale",
   "Empresa com 80 TB de documentos, contratos e históricos de atendimento. O dado é limpo, deduplicado e vira corpus para o ajuste fino (LoRA) de um modelo aberto de 70 bilhões de parâmetros, e o chatbot responde a clientes com RAG sobre os mesmos documentos. 30 mil usuários ativos por mês, 20 conversas cada, 2.500 tokens de entrada (pergunta e contexto) e 400 de saída por conversa.": "Company with 80 TB of documents, contracts and customer service histories. The data is cleaned, deduplicated and turned into a corpus for fine-tuning (LoRA) an open 70 billion parameter model, and the chatbot answers customers with RAG over the same documents. 30,000 monthly active users, 20 conversations each, 2,500 input tokens (question and context) and 400 output tokens per conversation.",
@@ -158,7 +158,7 @@ window.I18N_DADOS.en = {
   "Orquestração do RAG (requisições)": "RAG orchestration (requests)",
   "Orquestração do RAG (computação)": "RAG orchestration (compute)",
 
-  // regiões e fonte do câmbio
+  // regions and exchange rate source
   "Norte da Virgínia": "N. Virginia",
   "São Paulo": "São Paulo",
   "taxa de referência do BCE": "ECB reference rate",

@@ -1,4 +1,4 @@
-"""Dados do curso, histórico de features por cliente e o teste do vazamento."""
+"""Course data, per-customer feature history and the leakage test."""
 from pathlib import Path
 
 import numpy as np
@@ -6,44 +6,46 @@ import pandas as pd
 import xgboost as xgb
 from sklearn.metrics import roc_auc_score
 
-from loja import preparar
+from store import prepare
 
-PASTA = Path(__file__).parent / "dados"
-
-
-def carregar(pasta=PASTA):
-    return {n: preparar(pd.read_csv(Path(pasta) / f"{n}.csv.gz")) for n in ("clientes", "produtos", "pedidos")}
+FOLDER = Path(__file__).parent / "data"
+# the keys follow the Portuguese column names of the course data (id_cliente, id_produto, id_pedido)
+FILES = {"clientes": "customers", "produtos": "products", "pedidos": "orders"}
 
 
-def faixas_idade(clientes):
-    return [c for c in clientes if c.startswith("idade_")]
+def load(folder=FOLDER):
+    return {k: prepare(pd.read_csv(Path(folder) / f"{f}.csv.gz")) for k, f in FILES.items()}
 
 
-def categorias(produtos):
-    return [c for c in produtos if c.startswith("category_")]
+def age_bands(customers):
+    return [c for c in customers if c.startswith("idade_")]
 
 
-def checar(d):
+def categories(products):
+    return [c for c in products if c.startswith("category_")]
+
+
+def check(d):
     c, p, o = d["clientes"], d["produtos"], d["pedidos"]
     t = pd.to_datetime(o.event_time)
     return {
-        "clientes": len(c),
-        "produtos": len(p),
-        "pedidos": len(o),
-        "clientes sem faixa de idade": int((c[faixas_idade(c)].sum(axis=1) == 0).sum()),
-        "produtos com mais de uma categoria": int((p[categorias(p)].sum(axis=1) != 1).sum()),
-        "produtos que nunca foram pedidos": int((~p.id_produto.isin(o.id_produto)).sum()),
-        "pedidos com cliente desconhecido": int((~o.id_cliente.isin(c.id_cliente)).sum()),
-        "pedidos com produto desconhecido": int((~o.id_produto.isin(p.id_produto)).sum()),
-        "segundos entre o primeiro e o último pedido": round((t.max() - t.min()).total_seconds(), 1),
+        "customers": len(c),
+        "products": len(p),
+        "orders": len(o),
+        "customers without an age band": int((c[age_bands(c)].sum(axis=1) == 0).sum()),
+        "products with more than one category": int((p[categories(p)].sum(axis=1) != 1).sum()),
+        "products never ordered": int((~p.id_produto.isin(o.id_produto)).sum()),
+        "orders with an unknown customer": int((~o.id_cliente.isin(c.id_cliente)).sum()),
+        "orders with an unknown product": int((~o.id_produto.isin(p.id_produto)).sum()),
+        "seconds between the first and the last order": round((t.max() - t.min()).total_seconds(), 1),
     }
 
 
-def historico_clientes(pedidos):
-    """Uma versão do cliente a cada momento em que ele faz pedido: quantos pedidos tem
-    e que fração deles foi novo_pedido, contando os pedidos daquele instante."""
+def customer_history(orders):
+    """One version of the customer at each moment they place an order: how many orders they have
+    and what fraction of them was novo_pedido, counting the orders of that instant."""
     g = (
-        pedidos.groupby(["id_cliente", "event_time"], as_index=False)
+        orders.groupby(["id_cliente", "event_time"], as_index=False)
         .agg(n=("novo_pedido", "size"), s=("novo_pedido", "sum"))
         .sort_values(["id_cliente", "event_time"])
     )
@@ -52,50 +54,50 @@ def historico_clientes(pedidos):
     return g[["id_cliente", "event_time", "pedidos_ate_agora", "taxa_novo"]].reset_index(drop=True)
 
 
-def ordenar(base):
+def sort_orders(base):
     return base.sort_values(["event_time", "id_pedido"]).reset_index(drop=True)
 
 
 def auc(base, col="taxa_novo"):
-    # sem histórico vira -1: fica no fim do ranking sem usar o rótulo de ninguém
+    # no history becomes -1: it goes to the bottom of the ranking without using anyone's label
     return roc_auc_score(base.novo_pedido, base[col].fillna(-1))
 
 
-def matriz(base, clientes, produtos):
-    d = ordenar(base.merge(clientes.drop(columns="event_time"), on="id_cliente").merge(
-        produtos.drop(columns="event_time"), on="id_produto"))
+def design_matrix(base, customers, products):
+    d = sort_orders(base.merge(customers.drop(columns="event_time"), on="id_cliente").merge(
+        products.drop(columns="event_time"), on="id_produto"))
     cols = (["quantidade", "num_dias_ativos_des_ultima_compra", "genero", "casado", "num_dias_ativo",
-             "pedidos_ate_agora", "taxa_novo"] + faixas_idade(clientes) + categorias(produtos))
+             "pedidos_ate_agora", "taxa_novo"] + age_bands(customers) + categories(products))
     return d[cols].astype(float), d.novo_pedido.to_numpy()
 
 
-def modelo(semente=0):
-    return xgb.XGBClassifier(n_estimators=200, max_depth=4, learning_rate=0.1, n_jobs=1, random_state=semente)
+def model(seed=0):
+    return xgb.XGBClassifier(n_estimators=200, max_depth=4, learning_rate=0.1, n_jobs=1, random_state=seed)
 
 
-def validacao_x_producao(bases, clientes, produtos, fracao_treino=0.8):
-    """Treina nos primeiros 80% dos pedidos e mede nos últimos 20%.
-    bases: dict com a base montada de cada jeito (mesmos pedidos, mesma ordem)."""
-    X = {k: matriz(b, clientes, produtos) for k, b in bases.items()}
-    corte = int(len(next(iter(X.values()))[1]) * fracao_treino)
+def validation_vs_production(bases, customers, products, train_fraction=0.8):
+    """Trains on the first 80% of the orders and evaluates on the last 20%.
+    bases: dict with the base built in each way (same orders, same order)."""
+    X = {k: design_matrix(b, customers, products) for k, b in bases.items()}
+    cut = int(len(next(iter(X.values()))[1]) * train_fraction)
     res = {}
-    for treino in bases:
-        Xt, yt = X[treino]
-        m = modelo().fit(Xt[:corte], yt[:corte])
-        for teste in bases:
-            Xv, yv = X[teste]
-            res[(treino, teste)] = roc_auc_score(yv[corte:], m.predict_proba(Xv[corte:])[:, 1])
+    for train in bases:
+        Xt, yt = X[train]
+        m = model().fit(Xt[:cut], yt[:cut])
+        for test in bases:
+            Xv, yv = X[test]
+            res[(train, test)] = roc_auc_score(yv[cut:], m.predict_proba(Xv[cut:])[:, 1])
     return res
 
 
-def auc_por_coluna(d):
+def auc_by_column(d):
     o = d["pedidos"].merge(d["clientes"].drop(columns="event_time"), on="id_cliente")
     cols = ["quantidade", "num_dias_ativos_des_ultima_compra", "genero", "casado", "num_dias_ativo"]
     return {c: roc_auc_score(o.novo_pedido, o[c]) for c in cols}
 
 
-def faixa_auc_ao_acaso(y, n=200, semente=0):
-    """AUC de notas aleatórias com o mesmo rótulo: quanto 0,50 oscila só por sorte."""
-    rng = np.random.default_rng(semente)
+def random_auc_band(y, n=200, seed=0):
+    """AUC of random scores against the same label: how much 0.50 moves by chance alone."""
+    rng = np.random.default_rng(seed)
     v = [roc_auc_score(y, rng.random(len(y))) for _ in range(n)]
     return np.percentile(v, [2.5, 97.5])

@@ -1,9 +1,9 @@
-"""Prepara a conta para o job: a role que o SageMaker assume e o bucket de entrada e saída.
+"""Prepares the account for the job: the role SageMaker assumes and the input and output bucket.
 
-Pode rodar quantas vezes quiser: o que já existe é conferido, não recriado.
-O id da conta vem do STS, então nada fica fixo no código.
+Safe to run any number of times: what already exists is checked, not recreated.
+The account id comes from STS, so nothing is hardcoded.
 
-    python ambiente_aws.py
+    python aws_setup.py
 """
 import json
 import time
@@ -11,9 +11,9 @@ import time
 import boto3
 from botocore.exceptions import ClientError
 
-NOME_ROLE = "SageMakerProcessing-limpeza"
+ROLE_NAME = "SageMakerProcessing-limpeza"
 
-CONFIANCA = {
+TRUST_POLICY = {
     "Version": "2012-10-17",
     "Statement": [{
         "Effect": "Allow",
@@ -23,8 +23,8 @@ CONFIANCA = {
 }
 
 
-def politica_job(bucket):
-    """Só o que um Processing Job precisa: ler e gravar no bucket, baixar a imagem e escrever log."""
+def job_policy(bucket):
+    """Only what a Processing Job needs: read and write the bucket, pull the image and write logs."""
     return {
         "Version": "2012-10-17",
         "Statement": [
@@ -45,68 +45,68 @@ def politica_job(bucket):
     }
 
 
-def nome_bucket(conta, regiao):
-    # nome de bucket é global na AWS; conta e região no nome evitam colisão
-    return f"limpeza-processing-{conta}-{regiao}"
+def bucket_name(account, region):
+    # bucket names are global in AWS; account and region in the name avoid collisions
+    return f"limpeza-processing-{account}-{region}"
 
 
-def garantir_bucket(s3, bucket, regiao):
+def ensure_bucket(s3, bucket, region):
     try:
         s3.head_bucket(Bucket=bucket)
         return False
     except ClientError as e:
-        codigo = e.response["Error"]["Code"]
-        if codigo == "403":
-            raise RuntimeError(f"o bucket {bucket} existe e é de outra conta") from e
-        if codigo not in ("404", "NoSuchBucket"):
+        code = e.response["Error"]["Code"]
+        if code == "403":
+            raise RuntimeError(f"bucket {bucket} exists and belongs to another account") from e
+        if code not in ("404", "NoSuchBucket"):
             raise
-    if regiao == "us-east-1":
-        # na Virgínia a API recusa LocationConstraint (InvalidLocationConstraint)
+    if region == "us-east-1":
+        # in N. Virginia the API rejects LocationConstraint (InvalidLocationConstraint)
         s3.create_bucket(Bucket=bucket)
     else:
-        s3.create_bucket(Bucket=bucket, CreateBucketConfiguration={"LocationConstraint": regiao})
+        s3.create_bucket(Bucket=bucket, CreateBucketConfiguration={"LocationConstraint": region})
     return True
 
 
-def garantir_role(iam, bucket, espera=10):
-    criada = False
+def ensure_role(iam, bucket, wait=10):
+    created = False
     try:
-        arn = iam.get_role(RoleName=NOME_ROLE)["Role"]["Arn"]
+        arn = iam.get_role(RoleName=ROLE_NAME)["Role"]["Arn"]
     except iam.exceptions.NoSuchEntityException:
         arn = iam.create_role(
-            RoleName=NOME_ROLE,
-            AssumeRolePolicyDocument=json.dumps(CONFIANCA),
-            Description="Role do SageMaker Processing para o job de limpeza",
+            RoleName=ROLE_NAME,
+            AssumeRolePolicyDocument=json.dumps(TRUST_POLICY),
+            Description="SageMaker Processing role for the cleaning job",
         )["Role"]["Arn"]
-        criada = True
+        created = True
 
-    # a política é gravada sempre, não só na criação: se uma execução anterior
-    # caiu depois do create_role, a role não fica sem permissão
+    # the policy is always written, not only on creation: if an earlier run
+    # died right after create_role, the role is not left without permissions
     iam.put_role_policy(
-        RoleName=NOME_ROLE,
+        RoleName=ROLE_NAME,
         PolicyName="acesso-job-limpeza",
-        PolicyDocument=json.dumps(politica_job(bucket)),
+        PolicyDocument=json.dumps(job_policy(bucket)),
     )
-    if criada and espera:
-        # role nova demora alguns segundos para o SageMaker conseguir assumir
-        time.sleep(espera)
-    return arn, criada
+    if created and wait:
+        # a new role takes a few seconds before SageMaker can assume it
+        time.sleep(wait)
+    return arn, created
 
 
-def garantir_ambiente(sessao=None, espera=10):
-    sessao = sessao or boto3.Session()
-    regiao = sessao.region_name
-    if not regiao:
-        raise RuntimeError("sem região configurada (aws configure ou AWS_DEFAULT_REGION)")
-    conta = sessao.client("sts").get_caller_identity()["Account"]
-    bucket = nome_bucket(conta, regiao)
-    bucket_novo = garantir_bucket(sessao.client("s3"), bucket, regiao)
-    arn, role_nova = garantir_role(sessao.client("iam"), bucket, espera)
-    return {"conta": conta, "regiao": regiao, "bucket": bucket, "role_arn": arn,
-            "bucket_novo": bucket_novo, "role_nova": role_nova}
+def ensure_environment(session=None, wait=10):
+    session = session or boto3.Session()
+    region = session.region_name
+    if not region:
+        raise RuntimeError("no region configured (aws configure or AWS_DEFAULT_REGION)")
+    account = session.client("sts").get_caller_identity()["Account"]
+    bucket = bucket_name(account, region)
+    new_bucket = ensure_bucket(session.client("s3"), bucket, region)
+    arn, new_role = ensure_role(session.client("iam"), bucket, wait)
+    return {"account": account, "region": region, "bucket": bucket, "role_arn": arn,
+            "new_bucket": new_bucket, "new_role": new_role}
 
 
 if __name__ == "__main__":
-    amb = garantir_ambiente()
-    print(f"bucket {amb['bucket']} ({'criado' if amb['bucket_novo'] else 'já existia'})")
-    print(f"role {amb['role_arn']} ({'criada' if amb['role_nova'] else 'já existia'})")
+    env = ensure_environment()
+    print(f"bucket {env['bucket']} ({'created' if env['new_bucket'] else 'already existed'})")
+    print(f"role {env['role_arn']} ({'created' if env['new_role'] else 'already existed'})")

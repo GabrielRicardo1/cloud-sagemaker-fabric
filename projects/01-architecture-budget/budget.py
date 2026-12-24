@@ -1,8 +1,12 @@
-"""Orçamento mensal dos três cenários a partir de cenarios.json e dos preços da AWS.
+"""Monthly budget of the three scenarios, from scenarios.json and the AWS prices.
 
-Cada linha de custo é preço x quantidade, e a quantidade é o produto de
-premissas do cenário (vezes um fator de unidade). A calculadora em HTML faz a
-mesma conta em JavaScript (calculadora/custo.js) sobre os mesmos arquivos.
+Each cost line is price x quantity, and the quantity is the product of the
+scenario's assumptions (times a unit factor). The HTML calculator does the same
+math in JavaScript (calculator/cost.js) on the same files.
+
+The JSON files keep their Portuguese schema (cenarios, parametros, valor,
+linhas...), and the DataFrames keep the matching Portuguese column names
+(servico, item, camada, custo_usd...), because the notebook prints them.
 """
 import json
 import math
@@ -10,138 +14,139 @@ from pathlib import Path
 
 import pandas as pd
 
-import precos as _precos
+import prices as _prices
 
-AQUI = Path(__file__).parent
-CONFIG = json.loads((AQUI / "cenarios.json").read_text(encoding="utf-8"))
-CENARIOS = CONFIG["cenarios"]
-CAMADAS = CONFIG["camadas"]
-COMPROMISSOS = {"sob_demanda": "Sob demanda", "1yr": "Savings Plan 1 ano", "3yr": "Savings Plan 3 anos"}
-
-
-def carregar_precos():
-    return _precos.carregar()
+HERE = Path(__file__).parent
+CONFIG = json.loads((HERE / "scenarios.json").read_text(encoding="utf-8"))
+SCENARIOS = CONFIG["cenarios"]
+LAYERS = CONFIG["camadas"]
+# labels shown in the notebook tables, kept in Portuguese
+COMMITMENTS = {"sob_demanda": "Sob demanda", "1yr": "Savings Plan 1 ano", "3yr": "Savings Plan 3 anos"}
 
 
-def custo_faixas(faixas, qtd):
-    """Custo de uma quantidade em preço por faixa: cada faixa cobra só o que cai dentro dela."""
+def load_prices():
+    return _prices.load()
+
+
+def tiered_cost(tiers, qty):
+    """Cost of a quantity under tiered pricing: each tier charges only what falls inside it."""
     total = 0.0
-    for ini, fim, preco in faixas:
-        if qtd <= ini:
+    for start, end, price in tiers:
+        if qty <= start:
             break
-        topo = qtd if fim is None else min(qtd, fim)
-        total += (topo - ini) * preco
+        top = qty if end is None else min(qty, end)
+        total += (top - start) * price
     return total
 
 
-def valores(cenario, ajustes=None):
-    """Premissas do cenário com os ajustes aplicados e os derivados calculados."""
-    c = CENARIOS[cenario]
+def assumptions(scenario, overrides=None):
+    """Scenario assumptions with the overrides applied and the derived values computed."""
+    c = SCENARIOS[scenario]
     v = {k: p["valor"] for k, p in c["parametros"].items()}
     v.update({k: o["valor"] for k, o in c.get("opcoes", {}).items()})
-    for k, val in (ajustes or {}).items():
+    for k, val in (overrides or {}).items():
         if k not in v:
-            raise KeyError(f"{cenario} não tem a premissa {k}")
+            raise KeyError(f"{scenario} has no assumption {k}")
         v[k] = val
     for k, d in c.get("derivados", {}).items():
         v[k] = d.get("fator", 1) * math.prod(v[q] for q in d["qtd"])
     return v
 
 
-def orcar(cenario, regiao="us-east-1", compromisso="sob_demanda", ajustes=None, tabela=None):
-    """Uma linha por item, com quantidade, preço unitário efetivo e custo mensal em US$.
-    Item sem preço na região fica com custo NaN e disponivel=False."""
-    tabela = tabela or carregar_precos()
-    v = valores(cenario, ajustes)
-    linhas = []
-    for ln in CENARIOS[cenario]["linhas"]:
+def estimate(scenario, region="us-east-1", commitment="sob_demanda", overrides=None, table=None):
+    """One row per item, with quantity, effective unit price and monthly cost in USD.
+    An item with no price in the region gets a NaN cost and disponivel=False."""
+    table = table or load_prices()
+    v = assumptions(scenario, overrides)
+    rows = []
+    for ln in SCENARIOS[scenario]["linhas"]:
         if any(v[k] != val for k, val in ln.get("quando", {}).items()):
             continue
-        qtd = ln.get("fator", 1) * math.prod(v[q] for q in ln["qtd"])
-        item = tabela["itens"][ln["preco"]]
-        p = item.get(regiao)
+        qty = ln.get("fator", 1) * math.prod(v[q] for q in ln["qtd"])
+        item = table["itens"][ln["preco"]]
+        p = item.get(region)
         if p is None:
-            custo, disponivel = float("nan"), False
+            cost, available = float("nan"), False
         else:
-            plano = p.get("savings_plan", {}).get(compromisso)
-            faixas = [[0, None, plano]] if plano is not None else p["faixas"]
-            custo, disponivel = custo_faixas(faixas, qtd), True
-        linhas.append({
+            plan = p.get("savings_plan", {}).get(commitment)
+            tiers = [[0, None, plan]] if plan is not None else p["faixas"]
+            cost, available = tiered_cost(tiers, qty), True
+        rows.append({
             "servico": ln["servico"], "item": ln["item"], "camada": ln["camada"],
-            "quantidade": qtd, "unidade": item.get("unidade"),
-            "custo_usd": custo, "disponivel": disponivel,
+            "quantidade": qty, "unidade": item.get("unidade"),
+            "custo_usd": cost, "disponivel": available,
         })
-    df = pd.DataFrame(linhas)
+    df = pd.DataFrame(rows)
     df["preco_unitario"] = df.custo_usd / df.quantidade.where(df.quantidade > 0)
     return df
 
 
-def total(cenario, **kw):
-    """Soma do mês; NaN se algum item não existe na região (não esconde o buraco)."""
-    df = orcar(cenario, **kw)
+def total(scenario, **kw):
+    """Monthly sum; NaN if any item does not exist in the region (the gap is not hidden)."""
+    df = estimate(scenario, **kw)
     return df.custo_usd.sum() if df.disponivel.all() else float("nan")
 
 
-def por_camada(df):
-    return df.groupby("camada").custo_usd.sum().reindex(CAMADAS).dropna()
+def by_layer(df):
+    return df.groupby("camada").custo_usd.sum().reindex(LAYERS).dropna()
 
 
-def custo_unitario(cenario, **kw):
-    """Custo mensal dividido pela unidade de negócio do cenário (pedido, previsão, conversa)."""
-    u = CENARIOS[cenario]["unidade_negocio"]
-    v = valores(cenario, kw.get("ajustes"))
-    return total(cenario, **kw) / (v[u["param"]] * u.get("fator", 1))
+def unit_cost(scenario, **kw):
+    """Monthly cost divided by the scenario's business unit (order, prediction, conversation)."""
+    u = SCENARIOS[scenario]["unidade_negocio"]
+    v = assumptions(scenario, kw.get("overrides"))
+    return total(scenario, **kw) / (v[u["param"]] * u.get("fator", 1))
 
 
-def sensibilidade(cenario, fator=2.0, **kw):
-    """Total com cada premissa dividida e multiplicada por `fator`, uma de cada vez.
-    Premissas que só aparecem multiplicadas juntas (RPU x horas x dias) dão o mesmo
-    resultado e viram uma linha só."""
-    base = total(cenario, **kw)
-    ajustes = kw.pop("ajustes", None) or {}
-    v = valores(cenario, ajustes)
-    grupos = {}
-    for nome, p in CENARIOS[cenario]["parametros"].items():
-        res = tuple(round(total(cenario, ajustes={**ajustes, nome: v[nome] * m}, **kw), 6)
-                    for m in (1 / fator, fator))
-        grupos.setdefault(res, []).append((nome, p["rotulo"]))
-    linhas = [{"premissa": " x ".join(r for _, r in itens),
-               "params": [n for n, _ in itens],
-               "menor": menor, "maior": maior, "amplitude": maior - menor}
-              for (menor, maior), itens in grupos.items()]
-    df = pd.DataFrame(linhas).sort_values("amplitude", ascending=False, ignore_index=True)
+def sensitivity(scenario, factor=2.0, **kw):
+    """Total with each assumption divided and multiplied by `factor`, one at a time.
+    Assumptions that only appear multiplied together (RPU x hours x days) give the same
+    result and collapse into a single row."""
+    base = total(scenario, **kw)
+    overrides = kw.pop("overrides", None) or {}
+    v = assumptions(scenario, overrides)
+    groups = {}
+    for name, p in SCENARIOS[scenario]["parametros"].items():
+        res = tuple(round(total(scenario, overrides={**overrides, name: v[name] * m}, **kw), 6)
+                    for m in (1 / factor, factor))
+        groups.setdefault(res, []).append((name, p["rotulo"]))
+    rows = [{"premissa": " x ".join(label for _, label in items),
+             "params": [n for n, _ in items],
+             "menor": low, "maior": high, "amplitude": high - low}
+            for (low, high), items in groups.items()]
+    df = pd.DataFrame(rows).sort_values("amplitude", ascending=False, ignore_index=True)
     df.attrs["base"] = base
     return df
 
 
-def custo_llm(conversas_mes, regiao="us-east-1", compromisso="sob_demanda", tabela=None, ajustes=None):
-    """Custo mensal só da geração de texto no cenário grande: endpoint próprio x Bedrock.
-    O endpoint é fixo (instâncias x 730 h); o Bedrock cresce com os tokens."""
-    tabela = tabela or carregar_precos()
-    ajustes = dict(ajustes or {})
-    v = valores("grande", ajustes)
-    usuarios_mil = conversas_mes / (1000 * v["conversas_usuario"])
+def llm_cost(conversations_month, region="us-east-1", commitment="sob_demanda", table=None, overrides=None):
+    """Monthly cost of text generation alone in the large scenario: own endpoint vs Bedrock.
+    The endpoint is fixed (instances x 730 h); Bedrock grows with the tokens."""
+    table = table or load_prices()
+    overrides = dict(overrides or {})
+    v = assumptions("grande", overrides)
+    thousand_users = conversations_month / (1000 * v["conversas_usuario"])
     out = {}
-    for hosp in ("endpoint", "bedrock"):
-        df = orcar("grande", regiao=regiao, compromisso=compromisso, tabela=tabela,
-                   ajustes={**ajustes, "hospedagem": hosp, "usuarios_mil": usuarios_mil})
-        sel = df.item.str.startswith("Endpoint") if hosp == "endpoint" else df.servico.eq("Amazon Bedrock")
-        out[hosp] = df.loc[sel, "custo_usd"].sum(min_count=1)
+    for hosting in ("endpoint", "bedrock"):
+        df = estimate("grande", region=region, commitment=commitment, table=table,
+                      overrides={**overrides, "hospedagem": hosting, "usuarios_mil": thousand_users})
+        sel = df.item.str.startswith("Endpoint") if hosting == "endpoint" else df.servico.eq("Amazon Bedrock")
+        out[hosting] = df.loc[sel, "custo_usd"].sum(min_count=1)
     return out
 
 
-def equilibrio_llm(regiao="us-east-1", compromisso="sob_demanda", tabela=None, ajustes=None):
-    """Conversas por mês em que o endpoint próprio passa a custar o mesmo que o Bedrock."""
-    a = custo_llm(1_000_000, regiao, compromisso, tabela, ajustes)
-    custo_por_conversa = a["bedrock"] / 1_000_000
-    return a["endpoint"] / custo_por_conversa
+def llm_breakeven(region="us-east-1", commitment="sob_demanda", table=None, overrides=None):
+    """Conversations per month at which the own endpoint costs the same as Bedrock."""
+    a = llm_cost(1_000_000, region, commitment, table, overrides)
+    cost_per_conversation = a["bedrock"] / 1_000_000
+    return a["endpoint"] / cost_per_conversation
 
 
-def vazao_equilibrio(regiao="us-east-1", compromisso="sob_demanda", tabela=None, ajustes=None):
-    """Tokens por segundo que cada instância do endpoint precisa servir, 24 horas por
-    dia, para custar o mesmo que o Bedrock. Como o endpoint escala por instância, o
-    equilíbrio não depende do volume: ou a instância passa dessa vazão, ou nunca compensa."""
-    v = valores("grande", ajustes)
-    conversas = equilibrio_llm(regiao, compromisso, tabela, ajustes)
-    tokens = conversas * (v["tokens_entrada"] + v["tokens_saida"])
+def breakeven_throughput(region="us-east-1", commitment="sob_demanda", table=None, overrides=None):
+    """Tokens per second each endpoint instance has to serve, 24 hours a day, to cost
+    the same as Bedrock. Since the endpoint scales by instance, the breakeven does not
+    depend on volume: either the instance exceeds this throughput or it never pays off."""
+    v = assumptions("grande", overrides)
+    conversations = llm_breakeven(region, commitment, table, overrides)
+    tokens = conversations * (v["tokens_entrada"] + v["tokens_saida"])
     return tokens / (v["instancias_endpoint"] * 730 * 3600)

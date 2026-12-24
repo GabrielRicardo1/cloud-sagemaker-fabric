@@ -30,9 +30,9 @@ arquivo_bronze = ""   # @activity('bronze').output.result.exitValue
 from pyspark.sql import functions as F
 
 
-def achatar_spark(bruto):
-    """Mesmas colunas da função achatar do medalhao.py. coordinates[2] é profundidade em km."""
-    f = bruto.select(F.explode("features").alias("f")).select("f.*")
+def flatten_spark(raw):
+    """Same columns as the flatten function in medallion.py. coordinates[2] is depth in km."""
+    f = raw.select(F.explode("features").alias("f")).select("f.*")
     return (f.where(F.col("id") != "")
             .select(
                 "id",
@@ -45,7 +45,7 @@ def achatar_spark(bruto):
                 F.col("properties.mag").cast("double").alias("mag"),
                 F.col("properties.magType").alias("magType"),
                 F.col("properties.type").alias("event_type"),
-                # id que perdeu a origem numa fusão de redes vem sem hora e sem status
+                # an id that lost its origin in a network merge comes with no time and no status
                 F.when(F.col("properties.time").isNull(), F.lit("deleted"))
                  .otherwise(F.col("properties.status")).alias("status"),
                 F.col("properties.net").alias("net"),
@@ -59,16 +59,16 @@ def achatar_spark(bruto):
 from delta.tables import DeltaTable
 from pyspark.sql import Window
 
-novos = achatar_spark(spark.read.option("multiline", "true").json(arquivo_bronze))
-# uma versão por id, a mais recente; o MERGE falha se duas linhas da fonte casam com a mesma do alvo
-ultima = Window.partitionBy("id").orderBy(F.col("updated").desc())
-novos = novos.withColumn("n", F.row_number().over(ultima)).where("n = 1").drop("n")
+new_rows = flatten_spark(spark.read.option("multiline", "true").json(arquivo_bronze))
+# one version per id, the latest; the MERGE fails if two source rows match the same target row
+latest = Window.partitionBy("id").orderBy(F.col("updated").desc())
+new_rows = new_rows.withColumn("n", F.row_number().over(latest)).where("n = 1").drop("n")
 
 if not spark.catalog.tableExists("terremotos_silver"):
-    novos.write.format("delta").saveAsTable("terremotos_silver")
+    new_rows.write.format("delta").saveAsTable("terremotos_silver")
 else:
     (DeltaTable.forName(spark, "terremotos_silver").alias("t")
-     .merge(novos.alias("s"), "t.id = s.id")
+     .merge(new_rows.alias("s"), "t.id = s.id")
      .whenMatchedUpdateAll(condition="s.updated > t.updated")
      .whenNotMatchedInsertAll()
      .execute())

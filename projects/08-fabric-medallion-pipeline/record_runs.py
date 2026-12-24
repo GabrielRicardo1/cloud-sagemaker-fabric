@@ -1,11 +1,14 @@
-"""Grava respostas reais da API do USGS em rodadas, como um agendamento faria.
+"""Records real USGS API responses in runs, the way a schedule would.
 
-Em cada rodada saem dois pedidos: a janela das últimas 24 horas (o notebook do
-curso com as datas trocadas por agora - 1 dia e agora) e o pedido incremental
-(tudo que foi atualizado desde a rodada anterior, apagados inclusive). Depois da
-última rodada sai uma consulta de conferência, que vale como "estado final".
+Each run sends two requests: the window of the last 24 hours (the course
+notebook with its dates swapped for now - 1 day and now) and the incremental
+request (everything updated since the previous run, deleted events included).
+After the last run comes a check query, which serves as the "final state".
 
-    python gravar_rodadas.py dados/gravacao --rodadas 9 --intervalo 900
+    python record_runs.py data/recording --runs 9 --interval 900
+
+The JSON keys of the recorded files ("agora", "pedido", "status", "corpo") are
+kept as in the committed recordings, which the notebook reads.
 """
 import argparse
 import gzip
@@ -23,41 +26,41 @@ def iso(t):
     return t.strftime("%Y-%m-%dT%H:%M:%S")
 
 
-def pedir(params):
+def request(params):
     r = requests.get(URL, params={"format": "geojson", **params}, timeout=300)
     return {"pedido": params, "status": r.status_code, "corpo": r.json() if r.ok else r.text}
 
 
-def salvar(pasta, nome, conteudo):
-    with gzip.open(pasta / f"{nome}.json.gz", "wt", encoding="utf-8") as f:
-        json.dump(conteudo, f)
+def save(folder, name, content):
+    with gzip.open(folder / f"{name}.json.gz", "wt", encoding="utf-8") as f:
+        json.dump(content, f)
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("pasta", type=Path)
-    ap.add_argument("--rodadas", type=int, default=9)
-    ap.add_argument("--intervalo", type=int, default=900)
+    ap = argparse.ArgumentParser(description="Record USGS API responses in scheduled runs.")
+    ap.add_argument("folder", type=Path, help="output folder for the .json.gz files")
+    ap.add_argument("--runs", type=int, default=9, help="number of runs")
+    ap.add_argument("--interval", type=int, default=900, help="seconds between runs")
     a = ap.parse_args()
-    a.pasta.mkdir(parents=True, exist_ok=True)
+    a.folder.mkdir(parents=True, exist_ok=True)
 
-    inicio = datetime.now(timezone.utc).replace(microsecond=0)
-    marca = inicio - timedelta(days=1)
-    for n in range(a.rodadas):
-        agora = datetime.now(timezone.utc).replace(microsecond=0)
-        janela = pedir({"starttime": iso(agora - timedelta(days=1)), "endtime": iso(agora)})
-        incr = pedir({"updatedafter": iso(marca), "starttime": "1900-01-01", "includedeleted": "true"})
-        salvar(a.pasta, f"{n:02d}_janela", {"agora": iso(agora), **janela})
-        salvar(a.pasta, f"{n:02d}_incremental", {"agora": iso(agora), **incr})
-        marca = agora
-        print(iso(agora), janela["status"], incr["status"], flush=True)
-        if n < a.rodadas - 1:
-            time.sleep(a.intervalo)
+    start = datetime.now(timezone.utc).replace(microsecond=0)
+    mark = start - timedelta(days=1)
+    for n in range(a.runs):
+        now = datetime.now(timezone.utc).replace(microsecond=0)
+        window = request({"starttime": iso(now - timedelta(days=1)), "endtime": iso(now)})
+        incr = request({"updatedafter": iso(mark), "starttime": "1900-01-01", "includedeleted": "true"})
+        save(a.folder, f"{n:02d}_window", {"agora": iso(now), **window})
+        save(a.folder, f"{n:02d}_incremental", {"agora": iso(now), **incr})
+        mark = now
+        print(iso(now), window["status"], incr["status"], flush=True)
+        if n < a.runs - 1:
+            time.sleep(a.interval)
 
-    fim = datetime.now(timezone.utc).replace(microsecond=0)
-    final = pedir({"starttime": iso(inicio - timedelta(days=2)), "endtime": iso(fim), "includedeleted": "true"})
-    salvar(a.pasta, "final", {"agora": iso(fim), **final})
-    print("final", iso(fim), final["status"], flush=True)
+    end = datetime.now(timezone.utc).replace(microsecond=0)
+    final = request({"starttime": iso(start - timedelta(days=2)), "endtime": iso(end), "includedeleted": "true"})
+    save(a.folder, "final", {"agora": iso(end), **final})
+    print("final", iso(end), final["status"], flush=True)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-dados/mnist/
-dados/dados_treino/
-dados/dados_teste/
-modelos/
+data/mnist/
+data/train_data/
+data/test_data/
+models/

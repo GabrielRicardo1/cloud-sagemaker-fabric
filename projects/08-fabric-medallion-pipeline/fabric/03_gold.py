@@ -26,17 +26,17 @@ from pyspark.sql import functions as F
 
 s = spark.read.table("terremotos_silver")
 
-# id que aparece no campo ids de outro evento vivo, atualizado depois, é o mesmo tremor com outro id
-donos = (s.where("status <> 'deleted'")
-         .select(F.col("id").alias("dono"), F.col("updated").alias("updated_dono"),
-                 F.explode(F.split(F.expr("trim(BOTH ',' FROM ids)"), ",")).alias("apelido"))
-         .where("apelido <> '' AND apelido <> dono"))
-apelidos = (donos.join(s, donos.apelido == s.id)
-            .where(donos.updated_dono > s.updated)
+# an id listed in the ids field of another live event, updated later, is the same quake under another id
+owners = (s.where("status <> 'deleted'")
+         .select(F.col("id").alias("owner"), F.col("updated").alias("owner_updated"),
+                 F.explode(F.split(F.expr("trim(BOTH ',' FROM ids)"), ",")).alias("alias"))
+         .where("alias <> '' AND alias <> owner"))
+aliases = (owners.join(s, owners.alias == s.id)
+            .where(owners.owner_updated > s.updated)
             .select(s.id).distinct())
 
 gold = (s.where("status <> 'deleted'")
-        .join(apelidos, "id", "left_anti")
+        .join(aliases, "id", "left_anti")
         .drop("ids")
         .withColumn("sig_class", F.when(F.col("sig") < 100, "Low")
                                   .when(F.col("sig") < 500, "Moderate")

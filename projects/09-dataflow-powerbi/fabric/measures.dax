@@ -1,7 +1,7 @@
-// Medidas do modelo semântico sobre a tabela Dados do Dataflow.
-// No .pbix do curso os visuais usam soma implícita (Sum(Dados.Quantidade)); aqui
-// cada número do relatório vira medida explícita, com nome e formato próprios.
-// Tradução em Python: medidas() e agrupar() em fluxo_vendas.py.
+// Semantic model measures over the Dataflow's Dados table.
+// In the course .pbix the visuals use implicit sums (Sum(Dados.Quantidade)); here
+// every number in the report becomes an explicit measure, with its own name and format.
+// Python translation: measures() and group_by() in sales_flow.py.
 
 Quantidade Vendida =
 SUM ( Dados[Quantidade] )
@@ -18,8 +18,8 @@ DIVIDE ( [Valor Vendido], [Quantidade Vendida] )
 Valor Medio por Venda =
 DIVIDE ( [Valor Vendido], [Vendas] )
 
-// Participação no total do que está selecionado (segmentação de região e
-// filtros cruzados), sem o filtro do próprio eixo do visual.
+// Share of the total of what is selected (region slicer and cross filters),
+// without the filter on the visual's own axis.
 % do Valor =
 DIVIDE ( [Valor Vendido], CALCULATE ( [Valor Vendido], ALLSELECTED ( Dados ) ) )
 
@@ -35,8 +35,8 @@ IF (
     RANKX ( ALLSELECTED ( Dados[Categoria] ), [Valor Vendido], , DESC, DENSE )
 )
 
-// Faixa de preço por unidade de um produto: no dado do curso o mesmo produto
-// aparece vendido de R$ 16 a R$ 800 a unidade.
+// Unit price range of a product: in the course data the same product
+// sells for anywhere from R$ 16 to R$ 800 per unit.
 Menor Preco por Unidade =
 MIN ( Dados[Preco Unitario] )
 

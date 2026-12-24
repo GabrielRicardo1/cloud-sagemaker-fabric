@@ -1,29 +1,29 @@
-"""Monta painel/index.html com a tabela tratada e o agregacao.js embutidos.
+"""Builds dashboard/index.html with the clean table and aggregation.js embedded.
 
-A página não busca nada na rede além dos dicionários de texto ao lado:
-abre direto do disco e serve igual no GitHub Pages.
+The page fetches nothing from the network besides the text dictionaries next to it:
+it opens straight from disk and works the same on GitHub Pages.
 """
 import json
 from pathlib import Path
 
-import fluxo_vendas as fv
+import sales_flow as sf
 
-PASTA = Path(__file__).parent / "painel"
-
-
-def montar(tabela=None):
-    tabela = fv.carregar() if tabela is None else tabela
-    modelo = (PASTA / "modelo.html").read_text(encoding="utf-8")
-    agregacao = (PASTA / "agregacao.js").read_text(encoding="utf-8")
-    dados = json.dumps(fv.dados_painel(tabela), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    return modelo.replace("/*__AGREGACAO_JS__*/", agregacao).replace("/*__DADOS__*/null", dados)
+FOLDER = Path(__file__).parent / "dashboard"
 
 
-def gerar():
-    destino = PASTA / "index.html"
-    destino.write_text(montar(), encoding="utf-8", newline="\n")
-    return destino
+def build(table=None):
+    table = sf.load() if table is None else table
+    template = (FOLDER / "template.html").read_text(encoding="utf-8")
+    aggregation = (FOLDER / "aggregation.js").read_text(encoding="utf-8")
+    data = json.dumps(sf.dashboard_data(table), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    return template.replace("/*__AGGREGATION_JS__*/", aggregation).replace("/*__DATA__*/null", data)
+
+
+def generate():
+    target = FOLDER / "index.html"
+    target.write_text(build(), encoding="utf-8", newline="\n")
+    return target
 
 
 if __name__ == "__main__":
-    print(gerar())
+    print(generate())

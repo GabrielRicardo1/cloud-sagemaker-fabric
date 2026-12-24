@@ -1,14 +1,16 @@
 # Projeto 1: planejamento, design e orçamento de arquitetura na AWS
 
+[English](README.md) · **Português**
+
 Três cenários de dados na AWS: o painel de vendas de um e-commerce, a previsão de vendas em tempo real de uma rede de varejo e o corpus para ajuste fino de um LLM com um chatbot de RAG. Para cada um: necessidade, requisitos, desenho da solução, serviços escolhidos e custo mensal.
 
 No curso as estimativas são montadas à mão na AWS Calculator. Aqui elas saem de código:
 
 - os preços vêm da [Price List API](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json) pública da AWS, que não exige conta, com SKU e data de publicação de cada item, para a Virgínia (us-east-1) e São Paulo (sa-east-1), mais as taxas de Savings Plan do SageMaker;
-- cada cenário é uma lista de premissas em [`cenarios.json`](cenarios.json), e toda linha de custo é preço x produto de premissas;
-- a mesma conta roda em Python e em JavaScript, numa **[calculadora](https://gabrielricardo1.github.io/cloud-sagemaker-fabric/projetos/01-orcamento-arquitetura/calculadora/)** em que dá para trocar qualquer premissa, a região, o compromisso e o câmbio (um teste confere que as duas dão o mesmo resultado).
+- cada cenário é uma lista de premissas em [`scenarios.json`](scenarios.json), e toda linha de custo é preço x produto de premissas;
+- a mesma conta roda em Python e em JavaScript, numa **[calculadora](https://gabrielricardo1.github.io/cloud-sagemaker-fabric/projects/01-architecture-budget/calculator/)** em que dá para trocar qualquer premissa, a região, o compromisso e o câmbio (um teste confere que as duas dão o mesmo resultado).
 
-![Composição do custo nos três cenários](figuras/custo-por-camada.png)
+![Composição do custo nos três cenários](figures/cost-by-layer.png)
 
 O que saiu:
 
@@ -19,7 +21,7 @@ O que saiu:
 - **São Paulo não é uniformemente mais cara.** Kinesis custa o dobro, SageMaker 60% a 70% mais, QuickSight e Lambda o mesmo. Por isso o cenário pequeno sobe 7% em São Paulo e o grande sobe 70%. E o Llama 3.3 70B no Bedrock não é vendido em São Paulo.
 - **Savings Plan de 3 anos** no SageMaker corta 15% do cenário médio e 39% do grande.
 
-![Endpoint próprio contra Bedrock](figuras/endpoint-x-bedrock.png)
+![Endpoint próprio contra Bedrock](figures/endpoint-vs-bedrock.png)
 
 ## Cenário 1: dashboard de vendas de um e-commerce
 
@@ -88,24 +90,24 @@ O bruto antigo fica no Glacier Instant Retrieval, 83% mais barato que o Standard
 
 Toda estimativa de nuvem vem antes do uso real. Dobrando e dividindo cada premissa, uma de cada vez, dá para ver onde o orçamento pode errar feio. Em nenhum dos três cenários o volume de dados está entre as que mais pesam.
 
-![Sensibilidade](figuras/sensibilidade.png)
+![Sensibilidade](figures/sensitivity.png)
 
 ## Arquivos
 
 | arquivo | conteúdo |
 |---|---|
-| [orcamento-arquitetura.ipynb](orcamento-arquitetura.ipynb) | os três cenários, comparação entre regiões e compromissos, endpoint contra Bedrock, sensibilidade e custo por unidade |
-| [precos.py](precos.py) | baixa as ofertas da Price List API, acha cada SKU pelo `usagetype`, lê as taxas de Savings Plan e o câmbio |
-| [cenarios.json](cenarios.json) | premissas e linhas de custo dos três cenários (lido pelo Python e pela calculadora) |
-| [orcamento.py](orcamento.py) | preço por faixas, orçamento por linha, sensibilidade, ponto de equilíbrio e vazão de equilíbrio |
-| [calculadora/](calculadora/) | `custo.js` (a mesma conta em JavaScript), `modelo.html` e a página gerada `index.html` |
-| [gerar_calculadora.py](gerar_calculadora.py) | embute preços, cenários e `custo.js` no `index.html`, que abre sem servidor |
-| [test_orcamento.py](test_orcamento.py) | faixas, extração de SKU, savings plan, itens fora da região, equilíbrio e a calculadora em JS contra o Python |
-| `dados/precos_aws.json` | o recorte dos preços usado em tudo (36 itens, 2 regiões) |
+| [architecture-budget.ipynb](architecture-budget.ipynb) | os três cenários, comparação entre regiões e compromissos, endpoint contra Bedrock, sensibilidade e custo por unidade |
+| [prices.py](prices.py) | baixa as ofertas da Price List API, acha cada SKU pelo `usagetype`, lê as taxas de Savings Plan e o câmbio |
+| [scenarios.json](scenarios.json) | premissas e linhas de custo dos três cenários (lido pelo Python e pela calculadora) |
+| [budget.py](budget.py) | preço por faixas, orçamento por linha, sensibilidade, ponto de equilíbrio e vazão de equilíbrio |
+| [calculator/](calculator/) | `cost.js` (a mesma conta em JavaScript), `template.html` e a página gerada `index.html` |
+| [build_calculator.py](build_calculator.py) | embute preços, cenários e `cost.js` no `index.html`, que abre sem servidor |
+| [test_budget.py](test_budget.py) | faixas, extração de SKU, savings plan, itens fora da região, equilíbrio e a calculadora em JS contra o Python |
+| `data/aws_prices.json` | o recorte dos preços usado em tudo (36 itens, 2 regiões) |
 
-Para atualizar os preços: `python precos.py --baixar` e depois `python gerar_calculadora.py`. Os arquivos de oferta completos ficam em `dados/brutos/`, fora do git.
+Para atualizar os preços: `python prices.py --download` e depois `python build_calculator.py`. Os arquivos de oferta completos ficam em `data/raw/`, fora do git.
 
-A calculadora também está em inglês: o seletor PT-BR | EN no topo troca o idioma e guarda a escolha no navegador. Os textos ficam em `calculadora/i18n/` (os dos cenários em `dados.en.js`) e `node --test calculadora/` confere as traduções e se o `index.html` foi gerado a partir do `modelo.html` atual.
+A calculadora também está em inglês: o seletor PT-BR | EN no topo troca o idioma e guarda a escolha no navegador. Os textos ficam em `calculator/i18n/` (os dos cenários em `data.en.js`) e `node --test calculator/` confere as traduções e se o `index.html` foi gerado a partir do `template.html` atual.
 
 ## Limites
 

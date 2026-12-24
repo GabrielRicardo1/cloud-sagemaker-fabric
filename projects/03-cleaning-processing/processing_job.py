@@ -1,15 +1,15 @@
-"""Sobe os dados e o script para o S3, cria o Processing Job e baixa o resultado.
+"""Uploads the data and the script to S3, creates the Processing Job and downloads the result.
 
-O curso usa o ScriptProcessor do SDK do SageMaker (versão 2). Aqui o job é criado
-direto pela API (boto3 create_processing_job), que é o que o ScriptProcessor faz
-por baixo: sobe o script para o S3, declara o script como mais uma entrada do job
-e usa python3 como entrypoint. Assim não depende do SDK, que mudou a API inteira
-na versão 3, e os testes rodam no moto sem conta.
+The course uses the SageMaker SDK's ScriptProcessor (version 2). Here the job is created
+directly through the API (boto3 create_processing_job), which is what ScriptProcessor does
+under the hood: it uploads the script to S3, declares the script as one more job input
+and uses python3 as the entrypoint. This way it does not depend on the SDK, whose whole API
+changed in version 3, and the tests run on moto without an account.
 
-    python job_processing.py                   # ml.t3.medium, região do aws configure
-    python job_processing.py --instancia ml.m5.large
+    python processing_job.py                   # ml.t3.medium, region from aws configure
+    python processing_job.py --instance ml.m5.large
 
-Não foi executado numa conta real (ver README).
+Not executed on a real account (see README).
 """
 import argparse
 import json
@@ -20,138 +20,140 @@ from pathlib import Path
 
 import boto3
 
-from ambiente_aws import garantir_ambiente
+from aws_setup import ensure_environment
 
-AQUI = Path(__file__).parent
-PRECOS = AQUI / "dados" / "preco_processing.json"
+HERE = Path(__file__).parent
+# the keys inside this file (fonte, itens, usd_hora, publicacao) are kept as they were saved
+PRICES = HERE / "data" / "processing_price.json"
 
-# Imagem de scikit-learn mantida pela AWS. Contas por região tiradas de
-# sagemaker/core/image_uri_config/sklearn.json (SDK 3.33), conferidas com image_uris.retrieve.
-CONTA_IMAGEM = {
+# scikit-learn image maintained by AWS. Accounts per region taken from
+# sagemaker/core/image_uri_config/sklearn.json (SDK 3.33), checked with image_uris.retrieve.
+IMAGE_ACCOUNT = {
     "us-east-1": "683313688378",
     "us-east-2": "257758044811",
     "us-west-2": "246618743249",
     "sa-east-1": "737474898029",
     "eu-west-1": "141502667606",
 }
-PREFIXO_ENTRADA = "dados/input"
-PREFIXO_CODIGO = "codigo"
-PREFIXO_SAIDA = "dados/output"
-BASE_LOCAL = "/opt/ml/processing"
+# S3 prefixes and the input/output names of the job request stay as they were
+INPUT_PREFIX = "dados/input"
+CODE_PREFIX = "codigo"
+OUTPUT_PREFIX = "dados/output"
+LOCAL_BASE = "/opt/ml/processing"
 
 
-def imagem_sklearn(regiao, versao="1.2-1"):
-    if regiao not in CONTA_IMAGEM:
-        raise ValueError(f"região sem conta de imagem cadastrada: {regiao}")
-    return f"{CONTA_IMAGEM[regiao]}.dkr.ecr.{regiao}.amazonaws.com/sagemaker-scikit-learn:{versao}-cpu-py3"
+def sklearn_image(region, version="1.2-1"):
+    if region not in IMAGE_ACCOUNT:
+        raise ValueError(f"no image account registered for region: {region}")
+    return f"{IMAGE_ACCOUNT[region]}.dkr.ecr.{region}.amazonaws.com/sagemaker-scikit-learn:{version}-cpu-py3"
 
 
-def montar_pedido(nome, ambiente, instancia="ml.t3.medium", script="limpa_dados.py", max_segundos=900):
-    """Corpo do create_processing_job. Função pura, para dar para testar sem rede."""
-    s3 = f"s3://{ambiente['bucket']}"
+def build_request(name, env, instance="ml.t3.medium", script="clean_data.py", max_seconds=900):
+    """Body of create_processing_job. A pure function, so it can be tested without network."""
+    s3 = f"s3://{env['bucket']}"
     return {
-        "ProcessingJobName": nome,
-        "RoleArn": ambiente["role_arn"],
+        "ProcessingJobName": name,
+        "RoleArn": env["role_arn"],
         "AppSpecification": {
-            "ImageUri": imagem_sklearn(ambiente["regiao"]),
-            "ContainerEntrypoint": ["python3", f"{BASE_LOCAL}/input/code/{script}"],
+            "ImageUri": sklearn_image(env["region"]),
+            "ContainerEntrypoint": ["python3", f"{LOCAL_BASE}/input/code/{script}"],
         },
         "ProcessingResources": {"ClusterConfig": {
-            "InstanceCount": 1, "InstanceType": instancia, "VolumeSizeInGB": 30}},
+            "InstanceCount": 1, "InstanceType": instance, "VolumeSizeInGB": 30}},
         "ProcessingInputs": [
             {"InputName": "dados", "S3Input": {
-                "S3Uri": f"{s3}/{PREFIXO_ENTRADA}", "LocalPath": f"{BASE_LOCAL}/input/dados",
+                "S3Uri": f"{s3}/{INPUT_PREFIX}", "LocalPath": f"{LOCAL_BASE}/input/dados",
                 "S3DataType": "S3Prefix", "S3InputMode": "File"}},
             {"InputName": "code", "S3Input": {
-                "S3Uri": f"{s3}/{PREFIXO_CODIGO}/{nome}/{script}", "LocalPath": f"{BASE_LOCAL}/input/code",
+                "S3Uri": f"{s3}/{CODE_PREFIX}/{name}/{script}", "LocalPath": f"{LOCAL_BASE}/input/code",
                 "S3DataType": "S3Prefix", "S3InputMode": "File"}},
         ],
         "ProcessingOutputConfig": {"Outputs": [
             {"OutputName": "limpos", "S3Output": {
-                "S3Uri": f"{s3}/{PREFIXO_SAIDA}/{nome}", "LocalPath": f"{BASE_LOCAL}/output",
+                "S3Uri": f"{s3}/{OUTPUT_PREFIX}/{name}", "LocalPath": f"{LOCAL_BASE}/output",
                 "S3UploadMode": "EndOfJob"}},
         ]},
-        "StoppingCondition": {"MaxRuntimeInSeconds": max_segundos},
+        "StoppingCondition": {"MaxRuntimeInSeconds": max_seconds},
     }
 
 
-def preco_hora(instancia, regiao):
-    precos = json.loads(PRECOS.read_text(encoding="utf-8"))
-    return precos["itens"][regiao][instancia]["usd_hora"]
+def hourly_price(instance, region):
+    prices = json.loads(PRICES.read_text(encoding="utf-8"))
+    return prices["itens"][region][instance]["usd_hora"]
 
 
-def atualizar_precos(instancias=("ml.t3.medium", "ml.m5.large", "ml.m5.xlarge"),
-                     regioes=("us-east-1", "sa-east-1")):
-    """Preço on-demand de Processing pela Price List API pública (não precisa de conta)."""
-    prefixo = {"us-east-1": "USE1", "sa-east-1": "SAE1"}
-    cache = AQUI.parent / "01-orcamento-arquitetura" / "dados" / "brutos"
-    saida = {"fonte": "https://pricing.us-east-1.amazonaws.com", "itens": {}}
-    for regiao in regioes:
-        arquivo = cache / f"AmazonSageMaker_{regiao}.json"
-        if arquivo.exists():
-            oferta = json.loads(arquivo.read_text(encoding="utf-8"))
+def update_prices(instances=("ml.t3.medium", "ml.m5.large", "ml.m5.xlarge"),
+                  regions=("us-east-1", "sa-east-1")):
+    """On-demand Processing price from the public Price List API (no account needed)."""
+    prefix = {"us-east-1": "USE1", "sa-east-1": "SAE1"}
+    cache = HERE.parent / "01-architecture-budget" / "data" / "raw"
+    out = {"fonte": "https://pricing.us-east-1.amazonaws.com", "itens": {}}
+    for region in regions:
+        file = cache / f"AmazonSageMaker_{region}.json"
+        if file.exists():
+            offer = json.loads(file.read_text(encoding="utf-8"))
         else:
-            url = f"{saida['fonte']}/offers/v1.0/aws/AmazonSageMaker/current/{regiao}/index.json"
+            url = f"{out['fonte']}/offers/v1.0/aws/AmazonSageMaker/current/{region}/index.json"
             with urllib.request.urlopen(url, timeout=300) as r:
-                oferta = json.loads(r.read())
-        saida["publicacao"] = oferta["publicationDate"]
-        alvo = {f"{prefixo[regiao]}-Processing:{i}": i for i in instancias}
-        saida["itens"][regiao] = {}
-        for sku, prod in oferta["products"].items():
-            inst = alvo.get(prod["attributes"].get("usagetype"))
+                offer = json.loads(r.read())
+        out["publicacao"] = offer["publicationDate"]
+        target = {f"{prefix[region]}-Processing:{i}": i for i in instances}
+        out["itens"][region] = {}
+        for sku, prod in offer["products"].items():
+            inst = target.get(prod["attributes"].get("usagetype"))
             if not inst:
                 continue
-            termo = next(iter(oferta["terms"]["OnDemand"][sku].values()))
-            dim = next(iter(termo["priceDimensions"].values()))
-            saida["itens"][regiao][inst] = {"usd_hora": float(dim["pricePerUnit"]["USD"]), "sku": sku}
-    PRECOS.write_text(json.dumps(saida, indent=2, ensure_ascii=False), encoding="utf-8")
-    return saida
+            term = next(iter(offer["terms"]["OnDemand"][sku].values()))
+            dim = next(iter(term["priceDimensions"].values()))
+            out["itens"][region][inst] = {"usd_hora": float(dim["pricePerUnit"]["USD"]), "sku": sku}
+    PRICES.write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
+    return out
 
 
-def submeter(sessao, amb, instancia="ml.t3.medium", nome=None):
-    nome = nome or "limpeza-" + datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
-    s3 = sessao.client("s3")
-    s3.upload_file(str(AQUI / "dados" / "dados_brutos.csv"), amb["bucket"], f"{PREFIXO_ENTRADA}/dados_brutos.csv")
-    s3.upload_file(str(AQUI / "limpa_dados.py"), amb["bucket"], f"{PREFIXO_CODIGO}/{nome}/limpa_dados.py")
-    sessao.client("sagemaker").create_processing_job(**montar_pedido(nome, amb, instancia))
-    return nome
+def submit(session, env, instance="ml.t3.medium", name=None):
+    name = name or "limpeza-" + datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    s3 = session.client("s3")
+    s3.upload_file(str(HERE / "data" / "raw_data.csv"), env["bucket"], f"{INPUT_PREFIX}/raw_data.csv")
+    s3.upload_file(str(HERE / "clean_data.py"), env["bucket"], f"{CODE_PREFIX}/{name}/clean_data.py")
+    session.client("sagemaker").create_processing_job(**build_request(name, env, instance))
+    return name
 
 
-def aguardar_e_baixar(sessao, amb, nome, destino, intervalo=15):
-    sm = sessao.client("sagemaker")
+def wait_and_download(session, env, name, dest, interval=15):
+    sm = session.client("sagemaker")
     sm.get_waiter("processing_job_completed_or_stopped").wait(
-        ProcessingJobName=nome, WaiterConfig={"Delay": intervalo, "MaxAttempts": 120})
-    desc = sm.describe_processing_job(ProcessingJobName=nome)
+        ProcessingJobName=name, WaiterConfig={"Delay": interval, "MaxAttempts": 120})
+    desc = sm.describe_processing_job(ProcessingJobName=name)
     if desc["ProcessingJobStatus"] != "Completed":
-        raise RuntimeError(f"job {nome} terminou como {desc['ProcessingJobStatus']}: {desc.get('FailureReason')}")
+        raise RuntimeError(f"job {name} ended as {desc['ProcessingJobStatus']}: {desc.get('FailureReason')}")
 
-    destino = Path(destino)
-    destino.mkdir(parents=True, exist_ok=True)
-    s3 = sessao.client("s3")
-    for arq in ("dados_limpos.csv", "relatorio.json"):
-        s3.download_file(amb["bucket"], f"{PREFIXO_SAIDA}/{nome}/{arq}", str(destino / arq))
+    dest = Path(dest)
+    dest.mkdir(parents=True, exist_ok=True)
+    s3 = session.client("s3")
+    for file in ("cleaned_data.csv", "report.json"):
+        s3.download_file(env["bucket"], f"{OUTPUT_PREFIX}/{name}/{file}", str(dest / file))
     return desc
 
 
-def executar(instancia="ml.t3.medium", sessao=None, espera_role=10, destino=None):
-    sessao = sessao or boto3.Session()
-    inicio = time.time()
-    amb = garantir_ambiente(sessao, espera=espera_role)
-    nome = submeter(sessao, amb, instancia)
-    desc = aguardar_e_baixar(sessao, amb, nome, destino or AQUI / "saida_sagemaker")
+def run(instance="ml.t3.medium", session=None, role_wait=10, dest=None):
+    session = session or boto3.Session()
+    start = time.time()
+    env = ensure_environment(session, wait=role_wait)
+    name = submit(session, env, instance)
+    desc = wait_and_download(session, env, name, dest or HERE / "output_sagemaker")
 
-    resumo = {"job": nome, "status": desc["ProcessingJobStatus"], "total_s": round(time.time() - inicio, 1)}
-    # estimativa: duração do processamento x preço de lista por hora
+    summary = {"job": name, "status": desc["ProcessingJobStatus"], "total_s": round(time.time() - start, 1)}
+    # estimate: processing duration x hourly list price
     if desc.get("ProcessingStartTime") and desc.get("ProcessingEndTime"):
-        seg = (desc["ProcessingEndTime"] - desc["ProcessingStartTime"]).total_seconds()
-        resumo["instancia_s"] = seg
-        resumo["custo_usd"] = round(seg / 3600 * preco_hora(instancia, amb["regiao"]), 5)
-    return resumo
+        sec = (desc["ProcessingEndTime"] - desc["ProcessingStartTime"]).total_seconds()
+        summary["instance_s"] = sec
+        summary["cost_usd"] = round(sec / 3600 * hourly_price(instance, env["region"]), 5)
+    return summary
 
 
 if __name__ == "__main__":
-    p = argparse.ArgumentParser()
-    p.add_argument("--instancia", default="ml.t3.medium")
-    p.add_argument("--precos", action="store_true", help="só atualiza dados/preco_processing.json")
+    p = argparse.ArgumentParser(description="Run the cleaning job on SageMaker Processing.")
+    p.add_argument("--instance", default="ml.t3.medium", help="Processing instance type")
+    p.add_argument("--prices", action="store_true", help="only refresh data/processing_price.json")
     a = p.parse_args()
-    print(json.dumps(atualizar_precos() if a.precos else executar(a.instancia), indent=2, default=str))
+    print(json.dumps(update_prices() if a.prices else run(a.instance), indent=2, default=str))

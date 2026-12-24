@@ -7,7 +7,7 @@ venv/
 Thumbs.db
 desktop.ini
 .pytest_cache/
-modelos/
+models/
 *.joblib
 *.pkl
 .env
@@ -15,5 +15,5 @@ modelos/
 *.pem
 credentials*
 config.json
-# arquivos completos da Price List API (dezenas de MB)
-projetos/*/dados/brutos/
+# full Price List API files (tens of MB)
+projects/*/data/raw/

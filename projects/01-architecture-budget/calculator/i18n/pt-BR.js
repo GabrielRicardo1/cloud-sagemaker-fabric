@@ -1,10 +1,10 @@
-// Textos em português (padrão). As chaves são as mesmas de en.js.
+// Portuguese texts (default). Same keys as en.js.
 window.I18N = window.I18N || {};
 window.I18N['pt-BR'] = {
   "meta.titulo": "Calculadora de custo de arquitetura na AWS",
   "titulo": "Quanto custa a arquitetura na AWS",
   "idioma.grupo": "Idioma",
-  "subtitulo": "Três cenários de dados e machine learning, do painel de um e-commerce ao chatbot com LLM. Os preços são os de lista da <a href=\"https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json\">Price List API</a> da AWS, publicados até <span id=\"data-precos\"></span>. Mude qualquer premissa e o orçamento refaz a conta.",
+  "subtitulo": "Três cenários de dados e machine learning, do painel de um e-commerce ao chatbot com LLM. Os preços são os de lista da <a href=\"https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json\">Price List API</a> da AWS, publicados até <span id=\"prices-date\"></span>. Mude qualquer premissa e o orçamento refaz a conta.",
   "controle.regiao": "Região",
   "controle.compromisso": "Compromisso no SageMaker",
   "compromisso.sob_demanda": "Sob demanda",
@@ -21,7 +21,7 @@ window.I18N['pt-BR'] = {
   "tabela.quantidade": "Quantidade",
   "tabela.preco": "Preço unitário",
   "tabela.custo": "US$ por mês",
-  "rodape": "Preço de lista, sem impostos, sem camada gratuita e sem descontos negociados. Savings Plan aplicado só ao SageMaker, na modalidade sem pagamento adiantado, supondo compromisso do tamanho do uso. Dólar inicial: <span id=\"fonte-cambio\"></span>; dá para trocar acima. Código e premissas: <a href=\"https://github.com/GabrielRicardo1/cloud-sagemaker-fabric/tree/main/projetos/01-orcamento-arquitetura\">projeto 1 do repositório cloud-sagemaker-fabric</a>.",
+  "rodape": "Preço de lista, sem impostos, sem camada gratuita e sem descontos negociados. Savings Plan aplicado só ao SageMaker, na modalidade sem pagamento adiantado, supondo compromisso do tamanho do uso. Dólar inicial: <span id=\"fx-source\"></span>; dá para trocar acima. Código e premissas: <a href=\"https://github.com/GabrielRicardo1/cloud-sagemaker-fabric/tree/main/projects/01-architecture-budget\">projeto 1 do repositório cloud-sagemaker-fabric</a>.",
   "valor.semPreco": "sem preço",
   "campo.alterado": "alterado",
   "aviso.semPreco": "Sem preço em {regiao} para: {itens}. O serviço não é vendido nessa região, então o total não fecha.",

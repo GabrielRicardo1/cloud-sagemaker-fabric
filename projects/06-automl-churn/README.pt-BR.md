@@ -1,10 +1,12 @@
 # Projeto 6: AutoML para churn, do SageMaker Autopilot para a máquina local
 
+[English](README.md) · **Português**
+
 No curso, 4.000 clientes de uma operadora vão para o SageMaker Autopilot com limite de 20 candidatos. O job leva 34 minutos, escolhe um XGBoost com F1 de 0,927 na validação e o modelo vai para um endpoint `ml.m5.2xlarge`. Nos 1.000 clientes de teste, o resultado é 93,2% de acurácia e F1 de 0,933.
 
 Eu não uso conta na AWS, então rodei local o que o Autopilot fez por dentro neste caso: uma busca bayesiana de hiperparâmetros do XGBoost (Optuna), nas faixas que o próprio job recomendou no notebook de candidatos que ele gerou, com F1 médio em 5 dobras. O fluxo para a AWS está em [`sagemaker_autopilot.py`](sagemaker_autopilot.py), com boto3, **não executado**.
 
-![AutoML x XGBoost padrão](figuras/automl-x-padrao.png)
+![AutoML x XGBoost padrão](figures/automl-vs-default.png)
 
 O que eu encontrei:
 
@@ -17,7 +19,7 @@ O que eu encontrei:
 - **A listagem de candidatos do curso mostra 10 de 20.** A resposta da API veio com os candidatos 11 a 20 e o código não pede a página seguinte. O script de nuvem pagina.
 - **Do job de 34 minutos, 12 foram de treino.** Pelo laço de status do notebook, foram 5 minutos analisando dados, 8 em engenharia de atributos, 12 em busca de modelos e quase 8 juntando relatórios.
 
-![Importância por permutação](figuras/importancia.png)
+![Importância por permutação](figures/importance.png)
 
 ## Arquivos
 
@@ -27,7 +29,7 @@ O que eu encontrei:
 | [churn.py](churn.py) | leitura, conferência, divisão do curso, modelos, busca com Optuna nas faixas do Autopilot, bootstrap, TF-IDF de estado e telefone, importância por permutação |
 | [sagemaker_autopilot.py](sagemaker_autopilot.py) | o mesmo fluxo na AWS com boto3: job do Autopilot com F1 explícito e limite de tempo, candidatos com paginação, avaliação por batch transform e modelo apagado no fim. Não executado; os pedidos são conferidos nos testes contra o modelo de serviço do botocore |
 | [test_churn.py](test_churn.py) | conferência dos dados, divisão igual à do curso (2.004 e 1.996 no treino, como no relatório do Autopilot), atributos, tradução dos hiperparâmetros, faixas da busca, métricas, pedidos do boto3 e paginação dos candidatos |
-| `dados/` | a base do curso, compactada |
+| `data/` | a base do curso, compactada |
 
 ## Limites
 

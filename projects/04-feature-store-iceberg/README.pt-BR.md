@@ -1,12 +1,14 @@
 # Projeto 4: feature store com loja offline em Apache Iceberg
 
+[English](README.md) · **Português**
+
 No curso, três tabelas geradas com o Faker (10 mil clientes, 17.001 produtos e 100 mil pedidos) viram três grupos do SageMaker Feature Store, com a loja online ligada e a offline em Apache Iceberg. O notebook ingere os registros, lê um cliente da loja online, lista os grupos e apaga tudo.
 
 Eu não uso conta na AWS, então montei uma feature store local com as regras que a documentação da API descreve: a loja online guarda o registro de `event_time` mais recente de cada id (SQLite), e a offline guarda todo o histórico numa tabela Iceberg de verdade (`pyiceberg`, com Parquet no disco e as colunas `write_time`, `api_invocation_time` e `is_deleted`). O fluxo para a AWS está em [`sagemaker_feature_store.py`](sagemaker_feature_store.py), com boto3, **não executado**.
 
 O curso para na ingestão. A razão de ter uma feature store é a etapa seguinte, montar a base de treino sem usar informação do futuro, e foi isso que eu testei.
 
-![Junção no tempo](figuras/juncao-no-tempo.png)
+![Junção no tempo](figures/point-in-time-join.png)
 
 O que eu encontrei:
 
@@ -19,11 +21,11 @@ O que eu encontrei:
 - **Apagar o grupo não apaga os dados.** Pela documentação do `DeleteFeatureGroup`, o que foi para a loja offline continua no S3 e a tabela continua no Glue. O script tem uma opção para limpar os dois.
 - **131 clientes não têm faixa de idade marcada.** Com as faixas em colunas 0/1, idade desconhecida vira "nenhuma faixa" sem aviso.
 - **O `event_time` dos dados é a hora em que o script gerou cada linha.** Os 100 mil pedidos caem em 6,4 segundos. Numa feature store é esse campo que decide o que é mais recente e o que é histórico.
-- **O custo é de centavos.** Os 127 mil registros do curso dão 127 mil unidades de escrita, US$ 0,16 a US$ 1,25 por milhão (Price List API, a mesma fonte do [projeto 1](../01-orcamento-arquitetura)).
+- **O custo é de centavos.** Os 127 mil registros do curso dão 127 mil unidades de escrita, US$ 0,16 a US$ 1,25 por milhão (Price List API, a mesma fonte do [projeto 1](../01-architecture-budget)).
 
-![Um cliente, pedido a pedido](figuras/um-cliente.png)
+![Um cliente, pedido a pedido](figures/one-customer.png)
 
-![Arquivos pequenos](figuras/arquivos-pequenos.png)
+![Arquivos pequenos](figures/small-files.png)
 
 ## Como a feature store local funciona
 
@@ -36,18 +38,18 @@ flowchart LR
     off -->|junção no tempo<br>DuckDB| t[base de treino]
 ```
 
-A regra da online é a da `PutRecord`: o registro novo só substitui o guardado se o `event_time` for maior; senão é histórico e vai só para a offline. A junção no tempo é uma consulta SQL (`sql_ponto_no_tempo`) que roda no DuckDB local e é a mesma que o script de nuvem manda para o Athena. Ela compara o `event_time` como texto, o que funciona porque todos estão no formato ISO com milissegundos.
+A regra da online é a da `PutRecord`: o registro novo só substitui o guardado se o `event_time` for maior; senão é histórico e vai só para a offline. A junção no tempo é uma consulta SQL (`point_in_time_sql`) que roda no DuckDB local e é a mesma que o script de nuvem manda para o Athena. Ela compara o `event_time` como texto, o que funciona porque todos estão no formato ISO com milissegundos.
 
 ## Arquivos
 
 | arquivo | conteúdo |
 |---|---|
 | [feature-store-iceberg.ipynb](feature-store-iceberg.ipynb) | o projeto: dados, fluxo do curso, online x offline, junção no tempo, arquivos pequenos e compactação, custo |
-| [loja.py](loja.py) | a feature store local: definições de feature com as regras da API, loja online, loja offline em Iceberg, compactação e expiração de snapshots |
-| [analise.py](analise.py) | leitura e conferência dos dados, grupo de histórico, AUC e o teste de validação x produção |
+| [store.py](store.py) | a feature store local: definições de feature com as regras da API, loja online, loja offline em Iceberg, compactação e expiração de snapshots |
+| [analysis.py](analysis.py) | leitura e conferência dos dados, grupo de histórico, AUC e o teste de validação x produção |
 | [sagemaker_feature_store.py](sagemaker_feature_store.py) | o mesmo fluxo na AWS com boto3: grupos com offline em Iceberg, `PutRecord` em paralelo, base de treino no Athena e exclusão só dos grupos da execução. Não executado; os pedidos para a API são conferidos nos testes contra o modelo de serviço do botocore |
 | [test_feature_store.py](test_feature_store.py) | regras de nome e tipo, regra do `event_time` na online, exclusão que deixa a offline, junção `<` e `<=`, junção igual ao `merge_asof` do pandas, compactação sem perder linhas, pedidos do boto3, paginação e filtro da exclusão |
-| `dados/` | as três tabelas do curso, compactadas |
+| `data/` | as três tabelas do curso, compactadas |
 
 ## Limites
 

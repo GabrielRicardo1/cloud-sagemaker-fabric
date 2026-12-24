@@ -1,124 +1,124 @@
-"""Versão em pandas da consulta do Dataflow (fabric/vendas.pq) e das medidas DAX (fabric/medidas.dax).
+"""pandas version of the Dataflow query (fabric/sales.pq) and of the DAX measures (fabric/measures.dax).
 
-A ordem dos passos é a mesma da consulta M: lê a aba Dados, promove o cabeçalho,
-apara os textos, converte os números, descarta o que não converte ou não faz
-sentido e calcula o preço por unidade com 4 casas, como o tipo Moeda do Power Query.
+The steps follow the same order as the M query: read the Dados sheet, promote the header,
+trim the texts, convert the numbers, drop what does not convert or does not make
+sense, and compute the unit price with 4 decimal places, like the Power Query Currency type.
 """
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-AQUI = Path(__file__).parent
-PLANILHA = AQUI / "dados" / "Dados_Vendas.xlsx"
+HERE = Path(__file__).parent
+SPREADSHEET = HERE / "data" / "Dados_Vendas.xlsx"
 
-TEXTOS = ["Categoria", "Produto", "Loja", "Regiao"]
-NUMEROS = ["Quantidade", "Valor Total"]
-COLUNAS = TEXTOS + NUMEROS
-DIMENSOES = ["Categoria", "Loja", "Regiao", "Produto"]
-
-
-def ler_planilha(caminho=PLANILHA, aba="Dados"):
-    """Aba crua, com o cabeçalho ainda na primeira linha (o que o Excel.Workbook devolve)."""
-    return pd.read_excel(caminho, sheet_name=aba, header=None, dtype=object)
+TEXT_COLUMNS = ["Categoria", "Produto", "Loja", "Regiao"]
+NUMERIC_COLUMNS = ["Quantidade", "Valor Total"]
+COLUMNS = TEXT_COLUMNS + NUMERIC_COLUMNS
+DIMENSIONS = ["Categoria", "Loja", "Regiao", "Produto"]
 
 
-def promover_cabecalho(bruto):
-    tabela = bruto.iloc[1:].reset_index(drop=True)
-    tabela.columns = [str(c).strip() for c in bruto.iloc[0]]
-    faltam = [c for c in COLUNAS if c not in tabela.columns]
-    if faltam:
-        raise ValueError(f"colunas ausentes na planilha: {faltam}")
-    return tabela[COLUNAS]
+def read_spreadsheet(path=SPREADSHEET, sheet="Dados"):
+    """Raw sheet, with the header still in the first row (what Excel.Workbook returns)."""
+    return pd.read_excel(path, sheet_name=sheet, header=None, dtype=object)
 
 
-def _texto(s):
+def promote_header(raw):
+    table = raw.iloc[1:].reset_index(drop=True)
+    table.columns = [str(c).strip() for c in raw.iloc[0]]
+    missing = [c for c in COLUMNS if c not in table.columns]
+    if missing:
+        raise ValueError(f"columns missing from the spreadsheet: {missing}")
+    return table[COLUMNS]
+
+
+def _text(s):
     s = s.map(lambda v: v.strip() if isinstance(v, str) else v)
     return s.where(s.map(lambda v: isinstance(v, str) and v != ""))
 
 
-def transformar(bruto):
-    """Devolve (tabela tratada, linhas descartadas com o motivo)."""
-    t = promover_cabecalho(bruto).copy()
-    t["linha_planilha"] = np.arange(len(t)) + 2  # linha 1 é o cabeçalho
-    for c in TEXTOS:
-        t[c] = _texto(t[c])
-    for c in NUMEROS:
+def transform(raw):
+    """Returns (clean table, dropped rows with the reason)."""
+    t = promote_header(raw).copy()
+    t["sheet_row"] = np.arange(len(t)) + 2  # row 1 is the header
+    for c in TEXT_COLUMNS:
+        t[c] = _text(t[c])
+    for c in NUMERIC_COLUMNS:
         t[c] = pd.to_numeric(t[c], errors="coerce")
 
-    motivo = pd.Series("", index=t.index)
-    regras = [
-        (t[TEXTOS].isna().any(axis=1), "texto vazio"),
-        (t[NUMEROS].isna().any(axis=1), "número vazio ou inválido"),
-        (t["Quantidade"] <= 0, "quantidade não positiva"),
-        (t["Quantidade"] % 1 != 0, "quantidade fracionada"),
-        (t["Valor Total"] <= 0, "valor não positivo"),
+    reason = pd.Series("", index=t.index)
+    rules = [
+        (t[TEXT_COLUMNS].isna().any(axis=1), "empty text"),
+        (t[NUMERIC_COLUMNS].isna().any(axis=1), "empty or invalid number"),
+        (t["Quantidade"] <= 0, "non-positive quantity"),
+        (t["Quantidade"] % 1 != 0, "fractional quantity"),
+        (t["Valor Total"] <= 0, "non-positive value"),
     ]
-    for falha, texto in regras:  # fica o primeiro motivo encontrado
-        motivo = motivo.mask((motivo == "") & falha.fillna(False), texto)
+    for failed, text in rules:  # the first reason found is kept
+        reason = reason.mask((reason == "") & failed.fillna(False), text)
 
-    descartadas = t[motivo != ""].assign(motivo=motivo[motivo != ""])
-    t = t[motivo == ""].copy()
+    dropped = t[reason != ""].assign(reason=reason[reason != ""])
+    t = t[reason == ""].copy()
     t["Quantidade"] = t["Quantidade"].astype("int64")
     t["Valor Total"] = t["Valor Total"].round(4)
     t["Preco Unitario"] = (t["Valor Total"] / t["Quantidade"]).round(4)
-    return t.reset_index(drop=True), descartadas.reset_index(drop=True)
+    return t.reset_index(drop=True), dropped.reset_index(drop=True)
 
 
-def carregar(caminho=PLANILHA):
-    return transformar(ler_planilha(caminho))[0]
+def load(path=SPREADSHEET):
+    return transform(read_spreadsheet(path))[0]
 
 
-def produtos_em_mais_de_uma_categoria(tabela):
-    n = tabela.groupby("Produto")["Categoria"].nunique()
+def products_in_multiple_categories(table):
+    n = table.groupby("Produto")["Categoria"].nunique()
     return sorted(n[n > 1].index)
 
 
-def filtrar(tabela, filtros=None):
-    """filtros: {coluna: [valores]}; lista vazia ou ausente não filtra."""
-    mascara = pd.Series(True, index=tabela.index)
-    for coluna, valores in (filtros or {}).items():
-        if valores:
-            mascara &= tabela[coluna].isin(valores)
-    return tabela[mascara]
+def filter_rows(table, filters=None):
+    """filters: {column: [values]}; an empty or missing list does not filter."""
+    mask = pd.Series(True, index=table.index)
+    for column, values in (filters or {}).items():
+        if values:
+            mask &= table[column].isin(values)
+    return table[mask]
 
 
-def medidas(tabela):
-    """As medidas de fabric/medidas.dax no contexto da tabela recebida."""
-    quantidade = int(tabela["Quantidade"].sum())
-    valor = float(tabela["Valor Total"].sum())
-    vendas = len(tabela)
+def measures(table):
+    """The measures in fabric/measures.dax, in the context of the given table."""
+    quantity = int(table["Quantidade"].sum())
+    value = float(table["Valor Total"].sum())
+    sales = len(table)
     return {
-        "quantidade": quantidade,
-        "valor": valor,
-        "vendas": vendas,
-        "preco_medio_unidade": valor / quantidade if quantidade else None,
-        "valor_medio_venda": valor / vendas if vendas else None,
+        "quantity": quantity,
+        "value": value,
+        "sales": sales,
+        "avg_unit_price": value / quantity if quantity else None,
+        "avg_sale_value": value / sales if sales else None,
     }
 
 
-def agrupar(tabela, por, filtros=None):
-    """Uma linha por valor de `por`, com as medidas, o % do valor e o ranking.
+def group_by(table, by, filters=None):
+    """One row per value of `by`, with the measures, the share of value and the rank.
 
-    O % e o ranking usam o total dos filtros recebidos (ALLSELECTED no DAX):
-    o filtro do próprio eixo não entra, como num visual do Power BI.
+    The share and the rank use the total under the given filters (ALLSELECTED in DAX):
+    the filter on the axis itself is left out, as in a Power BI visual.
     """
-    base = filtrar(tabela, {k: v for k, v in (filtros or {}).items() if k != por})
-    g = base.groupby(por).agg(
-        quantidade=("Quantidade", "sum"), valor=("Valor Total", "sum"), vendas=("Valor Total", "size")
+    base = filter_rows(table, {k: v for k, v in (filters or {}).items() if k != by})
+    g = base.groupby(by).agg(
+        quantity=("Quantidade", "sum"), value=("Valor Total", "sum"), sales=("Valor Total", "size")
     )
-    total = g["valor"].sum()
-    g["preco_medio_unidade"] = g["valor"] / g["quantidade"]
-    g["pct_valor"] = g["valor"] / total if total else np.nan
-    g["ranking"] = g["valor"].rank(method="dense", ascending=False).astype(int)
-    return g.sort_values(["valor"], ascending=False)
+    total = g["value"].sum()
+    g["avg_unit_price"] = g["value"] / g["quantity"]
+    g["value_share"] = g["value"] / total if total else np.nan
+    g["rank"] = g["value"].rank(method="dense", ascending=False).astype(int)
+    return g.sort_values(["value"], ascending=False)
 
 
-def dados_painel(tabela):
-    """O que o painel HTML recebe: listas de categorias e as vendas em arrays curtos."""
-    listas = {c: sorted(tabela[c].unique()) for c in DIMENSOES}
-    linhas = [
-        [listas[c].index(r[c]) for c in DIMENSOES] + [int(r["Quantidade"]), float(r["Valor Total"])]
-        for _, r in tabela.iterrows()
+def dashboard_data(table):
+    """What the HTML dashboard receives: the category lists and the sales as short arrays."""
+    lists = {c: sorted(table[c].unique()) for c in DIMENSIONS}
+    rows = [
+        [lists[c].index(r[c]) for c in DIMENSIONS] + [int(r["Quantidade"]), float(r["Valor Total"])]
+        for _, r in table.iterrows()
     ]
-    return {"dimensoes": DIMENSOES, "listas": listas, "linhas": linhas}
+    return {"dimensions": DIMENSIONS, "lists": lists, "rows": rows}

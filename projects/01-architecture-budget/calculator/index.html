@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n="meta.titulo">Calculadora de custo de arquitetura na AWS</title>
-<script>try{if(localStorage.getItem("lang")==="en"){document.documentElement.lang="en";document.documentElement.classList.add("i18n-pendente");setTimeout(function(){document.documentElement.classList.remove("i18n-pendente")},3000)}}catch(e){}</script>
+<script>try{if(localStorage.getItem("lang")==="en"){document.documentElement.lang="en";document.documentElement.classList.add("i18n-pending");setTimeout(function(){document.documentElement.classList.remove("i18n-pending")},3000)}}catch(e){}</script>
 <style>
 .viz-root {
   color-scheme: light;
@@ -34,78 +34,78 @@ body { margin: 0; }
   font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   background: var(--surface-0); color: var(--text-primary); min-height: 100vh;
 }
-.pagina { max-width: 1180px; margin: 0 auto; padding: 28px 20px 48px; }
+.page { max-width: 1180px; margin: 0 auto; padding: 28px 20px 48px; }
 h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.01em; }
-.topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
-.idioma { display: flex; align-items: center; gap: 2px; flex-shrink: 0; font-size: 13px; color: var(--text-secondary); }
-.idioma button {
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.lang-switch { display: flex; align-items: center; gap: 2px; flex-shrink: 0; font-size: 13px; color: var(--text-secondary); }
+.lang-switch button {
   font: inherit; color: var(--text-secondary); background: none; cursor: pointer;
   border: 1px solid transparent; border-radius: 6px; padding: 4px 8px;
 }
-.idioma button:hover { color: var(--accent); }
-.idioma button[aria-pressed="true"] { color: var(--accent); background: var(--surface-1); border-color: var(--border); font-weight: 600; }
-.idioma button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.i18n-pendente body { visibility: hidden; }
+.lang-switch button:hover { color: var(--accent); }
+.lang-switch button[aria-pressed="true"] { color: var(--accent); background: var(--surface-1); border-color: var(--border); font-weight: 600; }
+.lang-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.i18n-pending body { visibility: hidden; }
 .sub { color: var(--text-secondary); margin: 0 0 22px; max-width: 760px; }
 .sub a { color: var(--accent); }
-.abas { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
-.aba {
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.tab {
   border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary);
   padding: 9px 14px; border-radius: 8px; cursor: pointer; font: inherit; text-align: left;
 }
-.aba small { display: block; color: var(--text-secondary); font-size: 12px; }
-.aba[aria-selected="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-.contexto { color: var(--text-secondary); margin: 0 0 16px; max-width: 900px; }
-.controles {
+.tab small { display: block; color: var(--text-secondary); font-size: 12px; }
+.tab[aria-selected="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.context { color: var(--text-secondary); margin: 0 0 16px; max-width: 900px; }
+.controls {
   display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: end;
   background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px;
   padding: 12px 16px; margin-bottom: 18px;
 }
-.controles label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-secondary); }
+.controls label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-secondary); }
 select, input[type="number"] {
   font: inherit; color: var(--text-primary); background: var(--surface-0);
   border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px;
 }
 input[type="number"] { width: 100%; text-align: right; }
-.grade { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 18px; align-items: start; }
-@media (max-width: 860px) { .grade { grid-template-columns: minmax(0, 1fr); } }
-.cartao { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
-.premissas fieldset { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
-.premissas legend { font-weight: 600; font-size: 13px; margin-bottom: 6px; }
-.campo { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 8px; align-items: center; margin: 6px 0; }
-.campo span { font-size: 13px; }
-.campo em { display: block; overflow-wrap: anywhere; font-style: normal; color: var(--text-secondary); font-size: 12px; }
-.campo.mudou span::after { content: " (" attr(data-alterado) ")"; color: var(--accent); font-size: 12px; }
-button.leve {
+.grid { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 18px; align-items: start; }
+@media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.assumptions fieldset { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
+.assumptions legend { font-weight: 600; font-size: 13px; margin-bottom: 6px; }
+.field { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 8px; align-items: center; margin: 6px 0; }
+.field span { font-size: 13px; }
+.field em { display: block; overflow-wrap: anywhere; font-style: normal; color: var(--text-secondary); font-size: 12px; }
+.field.changed span::after { content: " (" attr(data-changed) ")"; color: var(--accent); font-size: 12px; }
+button.light {
   font: inherit; font-size: 13px; background: none; color: var(--accent);
   border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; cursor: pointer;
 }
-.numeros { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
-@media (max-width: 720px) { .numeros { grid-template-columns: repeat(2, 1fr); } }
-.numero .rot { font-size: 12px; color: var(--text-secondary); }
-.numero .val { font-size: 24px; font-weight: 650; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
-.numero .det { font-size: 12px; color: var(--text-secondary); }
-.aviso { background: var(--warn-bg); color: var(--warn-text); border-radius: 8px; padding: 8px 12px; margin-bottom: 14px; font-size: 14px; }
+.numbers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+@media (max-width: 720px) { .numbers { grid-template-columns: repeat(2, 1fr); } }
+.number .label { font-size: 12px; color: var(--text-secondary); }
+.number .value { font-size: 24px; font-weight: 650; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.number .detail { font-size: 12px; color: var(--text-secondary); }
+.warning { background: var(--warn-bg); color: var(--warn-text); border-radius: 8px; padding: 8px 12px; margin-bottom: 14px; font-size: 14px; }
 h2 { font-size: 15px; margin: 0 0 10px; }
-.barra { display: flex; height: 22px; gap: 2px; margin: 4px 0 10px; }
-.barra div { height: 100%; min-width: 2px; }
-.barra div:first-child { border-radius: 4px 0 0 4px; }
-.barra div:last-child { border-radius: 0 4px 4px 0; }
-.legenda { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; }
-.legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
-.legenda b { font-weight: 600; font-variant-numeric: tabular-nums; }
-.rolagem { overflow-x: auto; }
+.bar { display: flex; height: 22px; gap: 2px; margin: 4px 0 10px; }
+.bar div { height: 100%; min-width: 2px; }
+.bar div:first-child { border-radius: 4px 0 0 4px; }
+.bar div:last-child { border-radius: 0 4px 4px 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.legend b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 th { text-align: left; font-weight: 600; color: var(--text-secondary); font-size: 12px; border-bottom: 1px solid var(--border); padding: 6px 8px; }
 td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
 td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-td .srv { color: var(--text-secondary); font-size: 12px; }
-td.fora { color: var(--warn-text); }
-.peso { display: inline-block; height: 6px; border-radius: 3px; vertical-align: middle; margin-right: 6px; }
-.comparacao { font-size: 13.5px; color: var(--text-secondary); margin-top: 12px; }
-.comparacao b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
-.rodape { color: var(--text-secondary); font-size: 12.5px; margin-top: 22px; max-width: 900px; }
-.dica {
+td .svc { color: var(--text-secondary); font-size: 12px; }
+td.out { color: var(--warn-text); }
+.weight { display: inline-block; height: 6px; border-radius: 3px; vertical-align: middle; margin-right: 6px; }
+.comparison { font-size: 13.5px; color: var(--text-secondary); margin-top: 12px; }
+.comparison b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.footer { color: var(--text-secondary); font-size: 12.5px; margin-top: 22px; max-width: 900px; }
+.tooltip {
   position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary);
   border: 1px solid var(--border); border-radius: 6px; padding: 6px 9px; font-size: 13px;
   box-shadow: 0 4px 14px rgba(0,0,0,.12); display: none; z-index: 10;
@@ -114,10 +114,10 @@ td.fora { color: var(--warn-text); }
 </head>
 <body>
 <div class="viz-root">
-<div class="pagina">
-  <div class="topo">
+<div class="page">
+  <div class="top">
     <h1 data-i18n="titulo">Quanto custa a arquitetura na AWS</h1>
-    <div class="idioma" role="group" aria-label="Idioma" data-i18n-attr="aria-label:idioma.grupo">
+    <div class="lang-switch" role="group" aria-label="Idioma" data-i18n-attr="aria-label:idioma.grupo">
       <button type="button" lang="pt-BR" data-lang="pt-BR" aria-label="Português (Brasil)" aria-pressed="true">PT-BR</button>
       <span aria-hidden="true">|</span>
       <button type="button" lang="en" data-lang="en" aria-label="English" aria-pressed="false">EN</button>
@@ -125,251 +125,252 @@ td.fora { color: var(--warn-text); }
   </div>
   <p class="sub" data-i18n-html="subtitulo">Três cenários de dados e machine learning, do painel de um e-commerce ao chatbot com LLM.
     Os preços são os de lista da <a href="https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json">Price List API</a> da AWS,
-    publicados até <span id="data-precos"></span>. Mude qualquer premissa e o orçamento refaz a conta.</p>
+    publicados até <span id="prices-date"></span>. Mude qualquer premissa e o orçamento refaz a conta.</p>
 
-  <div class="abas" role="tablist" id="abas"></div>
-  <p class="contexto" id="contexto"></p>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <p class="context" id="context"></p>
 
-  <div class="controles">
+  <div class="controls">
     <label><span data-i18n="controle.regiao">Região</span>
-      <select id="regiao"></select>
+      <select id="region"></select>
     </label>
-    <label id="rot-compromisso"><span data-i18n="controle.compromisso">Compromisso no SageMaker</span>
-      <select id="compromisso">
+    <label id="commitment-label"><span data-i18n="controle.compromisso">Compromisso no SageMaker</span>
+      <select id="commitment">
         <option value="sob_demanda" data-i18n="compromisso.sob_demanda">Sob demanda</option>
         <option value="1yr" data-i18n="compromisso.1yr">Savings Plan de 1 ano</option>
         <option value="3yr" data-i18n="compromisso.3yr">Savings Plan de 3 anos</option>
       </select>
     </label>
     <label><span data-i18n="controle.cambio">Dólar (R$)</span>
-      <input type="number" id="cambio" step="0.01" min="0" style="width:96px">
+      <input type="number" id="fx-rate" step="0.01" min="0" style="width:96px">
     </label>
-    <span id="opcoes"></span>
+    <span id="options"></span>
   </div>
 
-  <div class="grade">
-    <form class="cartao premissas" id="premissas" onsubmit="return false">
-      <div id="campos"></div>
-      <button type="button" class="leve" id="restaurar" data-i18n="restaurar">Voltar às premissas do cenário</button>
+  <div class="grid">
+    <form class="card assumptions" id="assumptions" onsubmit="return false">
+      <div id="fields"></div>
+      <button type="button" class="light" id="reset" data-i18n="restaurar">Voltar às premissas do cenário</button>
     </form>
 
     <div>
-      <div id="aviso"></div>
-      <div class="numeros">
-        <div class="cartao numero"><div class="rot" data-i18n="numero.mes">Por mês</div><div class="val" id="t-mes"></div><div class="det" id="t-brl"></div></div>
-        <div class="cartao numero"><div class="rot" data-i18n="numero.ano">Por ano</div><div class="val" id="t-ano"></div><div class="det" id="t-ano-brl"></div></div>
-        <div class="cartao numero"><div class="rot" id="u-rot" data-i18n-js>Por unidade</div><div class="val" id="t-unit"></div><div class="det" id="u-det"></div></div>
-        <div class="cartao numero"><div class="rot" data-i18n="numero.maior">Maior item</div><div class="val" id="t-maior"></div><div class="det" id="t-maior-nome"></div></div>
+      <div id="warning"></div>
+      <div class="numbers">
+        <div class="card number"><div class="label" data-i18n="numero.mes">Por mês</div><div class="value" id="t-month"></div><div class="detail" id="t-brl"></div></div>
+        <div class="card number"><div class="label" data-i18n="numero.ano">Por ano</div><div class="value" id="t-year"></div><div class="detail" id="t-year-brl"></div></div>
+        <div class="card number"><div class="label" id="u-label" data-i18n-js>Por unidade</div><div class="value" id="t-unit"></div><div class="detail" id="u-detail"></div></div>
+        <div class="card number"><div class="label" data-i18n="numero.maior">Maior item</div><div class="value" id="t-top"></div><div class="detail" id="t-top-name"></div></div>
       </div>
 
-      <div class="cartao" style="margin-bottom:18px">
+      <div class="card" style="margin-bottom:18px">
         <h2 data-i18n="grafico.titulo">Para onde vai o dinheiro</h2>
-        <div class="barra" id="barra" role="img"></div>
-        <div class="legenda" id="legenda"></div>
-        <div class="comparacao" id="comparacao"></div>
+        <div class="bar" id="bar" role="img"></div>
+        <div class="legend" id="legend"></div>
+        <div class="comparison" id="comparison"></div>
       </div>
 
-      <div class="cartao">
+      <div class="card">
         <h2 data-i18n="tabela.titulo">Item a item</h2>
-        <div class="rolagem"><table>
+        <div class="scroll"><table>
           <thead><tr><th data-i18n="tabela.item">Item</th><th class="n" data-i18n="tabela.quantidade">Quantidade</th><th class="n" data-i18n="tabela.preco">Preço unitário</th><th class="n" data-i18n="tabela.custo">US$ por mês</th></tr></thead>
-          <tbody id="linhas"></tbody>
+          <tbody id="lines"></tbody>
         </table></div>
       </div>
     </div>
   </div>
 
-  <p class="rodape" data-i18n-html="rodape">Preço de lista, sem impostos, sem camada gratuita e sem descontos negociados. Savings Plan aplicado só ao SageMaker,
-    na modalidade sem pagamento adiantado, supondo compromisso do tamanho do uso. Dólar inicial: <span id="fonte-cambio"></span>; dá para trocar acima.
-    Código e premissas: <a href="https://github.com/GabrielRicardo1/cloud-sagemaker-fabric/tree/main/projetos/01-orcamento-arquitetura">projeto 1 do repositório cloud-sagemaker-fabric</a>.</p>
+  <p class="footer" data-i18n-html="rodape">Preço de lista, sem impostos, sem camada gratuita e sem descontos negociados. Savings Plan aplicado só ao SageMaker,
+    na modalidade sem pagamento adiantado, supondo compromisso do tamanho do uso. Dólar inicial: <span id="fx-source"></span>; dá para trocar acima.
+    Código e premissas: <a href="https://github.com/GabrielRicardo1/cloud-sagemaker-fabric/tree/main/projects/01-architecture-budget">projeto 1 do repositório cloud-sagemaker-fabric</a>.</p>
 </div>
-<div class="dica" id="dica"></div>
+<div class="tooltip" id="tooltip"></div>
 </div>
 
 <script src="i18n/pt-BR.js"></script>
 <script src="i18n/en.js"></script>
-<script src="i18n/dados.en.js"></script>
+<script src="i18n/data.en.js"></script>
 <script src="i18n.js"></script>
-<script>// Mesma conta de orcamento.py, para a calculadora no navegador.
-// test_orcamento.py roda este arquivo no Node e compara com o Python.
-(function (raiz) {
-  function custoFaixas(faixas, qtd) {
+<script>// Same math as budget.py, for the calculator in the browser.
+// test_budget.py runs this file in Node and compares it with Python.
+// The scenario and price objects keep the Portuguese schema of scenarios.json and aws_prices.json.
+(function (root) {
+  function tieredCost(tiers, qty) {
     let total = 0;
-    for (const [ini, fim, preco] of faixas) {
-      if (qtd <= ini) break;
-      const topo = fim === null ? qtd : Math.min(qtd, fim);
-      total += (topo - ini) * preco;
+    for (const [start, end, price] of tiers) {
+      if (qty <= start) break;
+      const top = end === null ? qty : Math.min(qty, end);
+      total += (top - start) * price;
     }
     return total;
   }
 
-  const produto = (v, nomes) => nomes.reduce((acc, n) => acc * v[n], 1);
+  const product = (v, names) => names.reduce((acc, n) => acc * v[n], 1);
 
-  function valores(cen, ajustes) {
+  function assumptions(scen, overrides) {
     const v = {};
-    for (const [k, p] of Object.entries(cen.parametros)) v[k] = p.valor;
-    for (const [k, o] of Object.entries(cen.opcoes || {})) v[k] = o.valor;
-    Object.assign(v, ajustes || {});
-    for (const [k, d] of Object.entries(cen.derivados || {})) v[k] = (d.fator ?? 1) * produto(v, d.qtd);
+    for (const [k, p] of Object.entries(scen.parametros)) v[k] = p.valor;
+    for (const [k, o] of Object.entries(scen.opcoes || {})) v[k] = o.valor;
+    Object.assign(v, overrides || {});
+    for (const [k, d] of Object.entries(scen.derivados || {})) v[k] = (d.fator ?? 1) * product(v, d.qtd);
     return v;
   }
 
-  function orcar(cen, precos, regiao, compromisso, ajustes) {
-    const v = valores(cen, ajustes);
-    const linhas = [];
-    for (const ln of cen.linhas) {
-      const quando = ln.quando || {};
-      if (Object.keys(quando).some((k) => v[k] !== quando[k])) continue;
-      const qtd = (ln.fator ?? 1) * produto(v, ln.qtd);
-      const item = precos.itens[ln.preco];
-      const p = item[regiao];
-      let custo = NaN;
+  function estimate(scen, prices, region, commitment, overrides) {
+    const v = assumptions(scen, overrides);
+    const lines = [];
+    for (const ln of scen.linhas) {
+      const when = ln.quando || {};
+      if (Object.keys(when).some((k) => v[k] !== when[k])) continue;
+      const qty = (ln.fator ?? 1) * product(v, ln.qtd);
+      const item = prices.itens[ln.preco];
+      const p = item[region];
+      let cost = NaN;
       if (p) {
-        const plano = (p.savings_plan || {})[compromisso];
-        custo = custoFaixas(plano !== undefined ? [[0, null, plano]] : p.faixas, qtd);
+        const plan = (p.savings_plan || {})[commitment];
+        cost = tieredCost(plan !== undefined ? [[0, null, plan]] : p.faixas, qty);
       }
-      linhas.push({ servico: ln.servico, item: ln.item, camada: ln.camada, quantidade: qtd,
-        unidade: item.unidade, custo, disponivel: !!p, sku: p ? p.sku : null });
+      lines.push({ service: ln.servico, item: ln.item, layer: ln.camada, quantity: qty,
+        unit: item.unidade, cost, available: !!p, sku: p ? p.sku : null });
     }
-    const disponivel = linhas.every((l) => l.disponivel);
-    const total = disponivel ? linhas.reduce((s, l) => s + l.custo, 0) : NaN;
-    return { linhas, total, disponivel, valores: v };
+    const available = lines.every((l) => l.available);
+    const total = available ? lines.reduce((s, l) => s + l.cost, 0) : NaN;
+    return { lines, total, available, values: v };
   }
 
-  const api = { custoFaixas, valores, orcar };
+  const api = { tieredCost, assumptions, estimate };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  else raiz.Custo = api;
+  else root.Cost = api;
 })(this);
 </script>
 <script>
-const PRECOS = {"gerado_em":"2026-12-23","fonte":"https://pricing.us-east-1.amazonaws.com","regioes":{"us-east-1":"Norte da Virgínia","sa-east-1":"São Paulo"},"itens":{"s3_standard":{"servico":"AmazonS3","usagetype":"TimedStorage-ByteHrs","unidade":"GB-Mo","us-east-1":{"sku":"WP9ANXZGBYYSGJEA","descricao":"$0.023 per GB - first 50 TB / month of storage used","faixas":[[0.0,51200.0,0.023],[51200.0,512000.0,0.022],[512000.0,null,0.021]]},"sa-east-1":{"sku":"ZNX83R5ZU4NXKACG","descricao":"$0.0405 per GB - first 50 TB / month of storage used","faixas":[[0.0,51200.0,0.0405],[51200.0,512000.0,0.039],[512000.0,null,0.037]]}},"s3_ia":{"servico":"AmazonS3","usagetype":"TimedStorage-SIA-ByteHrs","unidade":"GB-Mo","us-east-1":{"sku":"379GYJUQ5WFBUYGM","descricao":"$0.0125 per GB-Month of storage used in Standard-Infrequent Access","faixas":[[0.0,null,0.0125]]},"sa-east-1":{"sku":"JX8EJ6EW8U55EW87","descricao":"$0.0221 per GB-Month of storage used in Standard-Infrequent Access","faixas":[[0.0,null,0.0221]]}},"s3_glacier_ir":{"servico":"AmazonS3","usagetype":"TimedStorage-GIR-ByteHrs","unidade":"GB-Mo","us-east-1":{"sku":"NMJQ7TNW84EMBGZM","descricao":"$0.004 per GB-Month of storage used in Glacier Instant Retrieval","faixas":[[0.0,null,0.004]]},"sa-east-1":{"sku":"XFR2MVHBGWZ9MK9U","descricao":"$0.0083 per GB-Month of storage used in Glacier Instant Retrieval","faixas":[[0.0,null,0.0083]]}},"s3_put":{"servico":"AmazonS3","usagetype":"Requests-Tier1","unidade":"Requests","us-east-1":{"sku":"E9YHNFENF4XQBZR6","descricao":"$0.005 per 1,000 PUT, COPY, POST, or LIST requests","faixas":[[0.0,null,5e-06]]},"sa-east-1":{"sku":"EFD42GHQBGKAPBHU","descricao":"$0.007 per 1,000 PUT, COPY, POST, or LIST requests","faixas":[[0.0,null,7e-06]]}},"s3_get":{"servico":"AmazonS3","usagetype":"Requests-Tier2","unidade":"Requests","us-east-1":{"sku":"ZWQ6Q48CRJXX4FXE","descricao":"$0.004 per 10,000 GET and all other requests","faixas":[[0.0,null,4e-07]]},"sa-east-1":{"sku":"BRDE588JVSNAD298","descricao":"$0.0056 per 10,000 GET and all other requests","faixas":[[0.0,null,5.6e-07]]}},"glue_etl":{"servico":"AWSGlue","usagetype":"ETL-DPU-Hour","unidade":"DPU-Hour","us-east-1":{"sku":"CXGYW3G8GS2SN9UG","descricao":"$0.44 per Data Processing Unit-Hour for AWS Glue ETL job","faixas":[[0.0,null,0.44]]},"sa-east-1":{"sku":"HKVSWY3QE4VN4D6E","descricao":"$0.69 per Data Processing Unit-Hour for AWS Glue ETL job","faixas":[[0.0,null,0.69]]}},"glue_crawler":{"servico":"AWSGlue","usagetype":"Crawler-DPU-Hour","unidade":"DPU-Hour","us-east-1":{"sku":"7TBP5C45D3X75RCH","descricao":"$0.44 per Data Processing Unit-Hour for AWS Glue crawler","faixas":[[0.0,null,0.44]]},"sa-east-1":{"sku":"RPBPVQMETX2CYCXP","descricao":"$0.69 per Data Processing Unit-Hour for AWS Glue crawler","faixas":[[0.0,null,0.69]]}},"athena_tb":{"servico":"AmazonAthena","usagetype":"DataScannedInTB","unidade":"Terabytes","us-east-1":{"sku":"B6WHE3FUNCDQVVX4","descricao":"5.00 USD per Terabytes for DataScannedInTB in US East (N. Virginia)","faixas":[[0.0,null,5.0]]},"sa-east-1":{"sku":"7WNS6XGWHAMEK4ZQ","descricao":"9.00 USD per Terabytes for DataScannedInTB in South America (Sao Paulo)","faixas":[[0.0,null,9.0]]}},"qs_author":{"servico":"AmazonQuickSight","usagetype":"Author-Pro-Enterprise-Month","unidade":"User","us-east-1":{"sku":"NWBHWA6ZYWY3XSPZ","descricao":"$40.00 per User for QuickSight Enterprise Edition Author Pro in US East (N. Virginia) (us-east-1)","faixas":[[0.0,null,40.0]]},"sa-east-1":{"sku":"Q8F6CK2FN2YBCKBR","descricao":"$40.00 per User for QuickSight Enterprise Edition Author Pro in South America (Sao Paulo) (sa-east-1)","faixas":[[0.0,null,40.0]]}},"qs_reader":{"servico":"AmazonQuickSight","usagetype":"Reader-Enterprise-Month","unidade":"User","us-east-1":{"sku":"B23WCNJ3RN5TAJRH","descricao":"QuickSight Enterprise Edition Reader - US East (N. Virginia) (us-east-1)","faixas":[[0.0,null,3.0]]},"sa-east-1":{"sku":"3MHD5BSCRJ5D3HBC","descricao":"QuickSight Enterprise Edition Reader - South America (Sao Paulo) (sa-east-1)","faixas":[[0.0,null,3.0]]}},"qs_spice":{"servico":"AmazonQuickSight","usagetype":"QS-Enterprise-SPICE","unidade":"GB-Mo","us-east-1":{"sku":"R8PKSKFCHES8YSKK","descricao":"QuickSight Provisioned Enterprise SPICE Capacity in us-east-1","faixas":[[0.0,null,0.38]]},"sa-east-1":{"sku":"ZUNJRESA6MB8GAHQ","descricao":"USD0.38 per GB-Mo for QS-Enterprise-SPICE in South America (Sao Paulo)","faixas":[[0.0,null,0.38]]}},"cw_logs":{"servico":"AmazonCloudWatch","usagetype":"DataProcessing-Bytes","unidade":"GB","us-east-1":{"sku":"S8QGXX5R2BKKMDSJ","descricao":"$0.50 per GB custom log data ingested in Standard log class - US East (Northern Virginia)","faixas":[[0.0,null,0.5]]},"sa-east-1":{"sku":"AW4EB5RGNN8S75Q8","descricao":"$0.90 per GB custom log data ingested in Standard log class - South America (Sao Paulo)","faixas":[[0.0,null,0.9]]}},"secrets":{"servico":"AWSSecretsManager","usagetype":"AWSSecretsManager-Secrets","unidade":"Secrets","us-east-1":{"sku":"BJ3PQ9BYGU6P632F","descricao":"$0.40 per Secret","faixas":[[0.0,null,0.4]]},"sa-east-1":{"sku":"ZXGGBMZPUVET5XER","descricao":"$0.40 per Secret","faixas":[[0.0,null,0.4]]}},"kinesis_hora":{"servico":"AmazonKinesis","usagetype":"OnDemand-StreamHour","unidade":"StreamHr","us-east-1":{"sku":"S69RFKAH58MYJ6TF","descricao":"0.04 per Stream Hour Used","faixas":[[0.0,null,0.04]]},"sa-east-1":{"sku":"7B95RP5WTTZCCW57","descricao":"0.08 per Stream Hour Used","faixas":[[0.0,null,0.08]]}},"kinesis_entrada":{"servico":"AmazonKinesis","usagetype":"OnDemand-BilledIncomingBytes","unidade":"GB","us-east-1":{"sku":"826E7FJQWVKN3CBH","descricao":"0.08 per GB of data written","faixas":[[0.0,null,0.08]]},"sa-east-1":{"sku":"HJM2DJDXAJ3BV2RY","descricao":"0.16 per GB of data written","faixas":[[0.0,null,0.16]]}},"kinesis_leitura":{"servico":"AmazonKinesis","usagetype":"OnDemand-BilledOutgoingBytes","unidade":"GB","us-east-1":{"sku":"PNHYMNK9TM59MTU8","descricao":"0.04 per GB of data read using GetRecords Consumer","faixas":[[0.0,null,0.04]]},"sa-east-1":{"sku":"99AXBAM9RDWV76WY","descricao":"0.08 per GB of data read using GetRecords Consumer","faixas":[[0.0,null,0.08]]}},"firehose_kds":{"servico":"AmazonKinesisFirehose","usagetype":"StreamsSourceBilledBytes","unidade":"GB","us-east-1":{"sku":"9HMQK22ZQCCJWFF6","descricao":"Tier 1 $0.029 per GB of data read from Kinesis Data Streams","faixas":[[0.0,512000.0,0.029],[512000.0,2048000.0,0.025],[2048000.0,null,0.02]]},"sa-east-1":{"sku":"A4MYSCCVQGDJ5CK4","descricao":"Tier 1 $0.058 per GB of data read from Kinesis Data Streams","faixas":[[0.0,512000.0,0.058],[512000.0,2048000.0,0.05],[2048000.0,null,0.04]]}},"firehose_parquet":{"servico":"AmazonKinesisFirehose","usagetype":"DFCBilledBytes","unidade":"GB","us-east-1":{"sku":"MHBWEUY8DCMVQ66Y","descricao":"$0.018 per GB of data format conversion","faixas":[[0.0,null,0.018]]},"sa-east-1":{"sku":"R8DPDV7DP5AS43ZM","descricao":"$0.035 per GB of data format conversion","faixas":[[0.0,null,0.035]]}},"lambda_gbs":{"servico":"AWSLambda","usagetype":"Lambda-GB-Second","unidade":"Lambda-GB-Second","us-east-1":{"sku":"TG3M4CAGBA3NYQBH","descricao":"AWS Lambda - Total Compute - US East (Northern Virginia)-Tier-1","faixas":[[0.0,6000000000.0,1.66667e-05],[6000000000.0,15000000000.0,1.5e-05],[15000000000.0,null,1.33334e-05]]},"sa-east-1":{"sku":"JNXN2GCNDMDR7JAF","descricao":"AWS Lambda - Total Compute - South America (Sao Paulo)-Tier-1","faixas":[[0.0,6000000000.0,1.66667e-05],[6000000000.0,15000000000.0,1.5e-05],[15000000000.0,null,1.33334e-05]]}},"lambda_req":{"servico":"AWSLambda","usagetype":"Request","unidade":"Request","us-east-1":{"sku":"GU2ZS9HVP6QTQ7KE","descricao":"AWS Lambda - Total Requests - US East (Northern Virginia)","faixas":[[0.0,null,2e-07]]},"sa-east-1":{"sku":"7TZ969MZND3Z6HD7","descricao":"AWS Lambda - Total Requests - South America (Sao Paulo)","faixas":[[0.0,null,2e-07]]}},"apigw_http":{"servico":"AmazonApiGateway","usagetype":"ApiGatewayHttpRequest","unidade":"Requests","us-east-1":{"sku":"FC2TWT2UEPTBKVBX","descricao":"$1/million requests - API Gateway HTTP API (first 300 million)","faixas":[[0.0,300000000.0,1e-06],[300000000.0,null,9e-07]]},"sa-east-1":{"sku":"V7XMXXZ5Y2XE2WK9","descricao":"$1.59/million requests - API Gateway HTTP API (first 300 million)","faixas":[[0.0,300000000.0,1.59e-06],[300000000.0,null,1.43e-06]]}},"sm_studio":{"servico":"AmazonSageMaker","usagetype":"Studio:JupyterLab-ml.m5.xlarge","unidade":"Hrs","us-east-1":{"sku":"3VQ5YEDVG642FXKD","descricao":"$0.23 per JupyterLab ml.m5.xlarge hour in US East (N. Virginia)","faixas":[[0.0,null,0.23]],"savings_plan":{"1yr":0.1692,"3yr":0.1164}},"sa-east-1":{"sku":"S6EPHCMVV8CPRNDJ","descricao":"$0.367 per JupyterLab ml.m5.xlarge hour in South America (Sao Paulo)","faixas":[[0.0,null,0.367]],"savings_plan":{"1yr":0.2496,"3yr":0.1908}}},"sm_treino_m5":{"servico":"AmazonSageMaker","usagetype":"Train:ml.m5.2xlarge","unidade":"Hrs","us-east-1":{"sku":"MKCA82RBG2WSQU7A","descricao":"$0.461 per Training ml.m5.2xlarge hour in US East (N. Virginia)","faixas":[[0.0,null,0.461]],"savings_plan":{"1yr":0.3384,"3yr":0.234}},"sa-east-1":{"sku":"DSN3Y5SDZQVT9MC2","descricao":"$0.734 per Training ml.m5.2xlarge hour in South America (Sao Paulo)","faixas":[[0.0,null,0.734]],"savings_plan":{"1yr":0.498,"3yr":0.3816}}},"sm_endpoint_m5":{"servico":"AmazonSageMaker","usagetype":"Host:ml.m5.xlarge","unidade":"Hrs","us-east-1":{"sku":"JDZQJFUVUR8SUWHS","descricao":"$0.23 per Hosting ml.m5.xlarge hour in US East (N. Virginia)","faixas":[[0.0,null,0.23]],"savings_plan":{"1yr":0.1692,"3yr":0.1164}},"sa-east-1":{"sku":"9NR5MKFDWF6QDD33","descricao":"$0.367 per Hosting ml.m5.xlarge hour in South America (Sao Paulo)","faixas":[[0.0,null,0.367]],"savings_plan":{"1yr":0.2496,"3yr":0.1908}}},"sm_treino_p4d":{"servico":"AmazonSageMaker","usagetype":"Train:ml.p4d.24xlarge","unidade":"Hrs","us-east-1":{"sku":"9XGVWKSQA9UM4JZ2","descricao":"$25.2512883 per hour for Training ml.p4d.24xlarge in US East (N. Virginia)","faixas":[[0.0,null,25.2512883]],"savings_plan":{"1yr":19.211109,"3yr":17.248567}},"sa-east-1":{"sku":"CJJSHV4UYDUG73W2","descricao":"$40.890435 per hour for Training ml.p4d.24xlarge in South America (Sao Paulo)","faixas":[[0.0,null,40.890435]],"savings_plan":{"1yr":31.109313,"3yr":27.690263}}},"sm_endpoint_g5":{"servico":"AmazonSageMaker","usagetype":"Host:ml.g5.48xlarge","unidade":"Hrs","us-east-1":{"sku":"TYH86AGC5XKHXBYK","descricao":"$20.360 per Hosting ml.g5.48xlarge hour in US East (N. Virginia)","faixas":[[0.0,null,20.36]],"savings_plan":{"1yr":16.0335,"3yr":10.9944}},"sa-east-1":{"sku":"NENDHUJSGF7PQJWZ","descricao":"$34.608 per Hosting ml.g5.48xlarge hour in South America (Sao Paulo)","faixas":[[0.0,null,34.608]],"savings_plan":{"1yr":27.2537625,"3yr":18.6883}}},"sm_lote_g5":{"servico":"AmazonSageMaker","usagetype":"Tsform:ml.g5.2xlarge","unidade":"Hrs","us-east-1":{"sku":"7KEGZ6D2TQB9P2KH","descricao":"$1.515 per BatchTransform Job ml.g5.2xlarge hour in US East (N. Virginia)","faixas":[[0.0,null,1.515]],"savings_plan":{"1yr":1.1930625,"3yr":0.8181}},"sa-east-1":{"sku":"357V9THX5CFGKZCM","descricao":"$2.5752 per BatchTransform Job ml.g5.2xlarge hour in South America (Sao Paulo)","faixas":[[0.0,null,2.5752]],"savings_plan":{"1yr":2.027975,"3yr":1.3906125}}},"redshift_rpu":{"servico":"AmazonRedshift","usagetype":"Redshift:ServerlessUsage","unidade":"RPU-Hr","us-east-1":{"sku":"E5AB8HE46XNNWE2Z","descricao":"$0.375 per RPU-Hr for Redshift Serverless compute charges in US East (N. Virginia)","faixas":[[0.0,null,0.375]]},"sa-east-1":{"sku":"RPQGYDVN6AST6EJD","descricao":"$0.5976 per RPU-Hr for Redshift Serverless compute charges in South America (Sao Paulo)","faixas":[[0.0,null,0.5976]]}},"redshift_rms":{"servico":"AmazonRedshift","usagetype":"RMS:Serverless","unidade":"GB-Mo","us-east-1":{"sku":"4D22YRE9BB4PNBSA","descricao":"$0.024 per GB-Mo for Redshift Managed Storage in US East (N. Virginia)","faixas":[[0.0,null,0.024]]},"sa-east-1":{"sku":"44DM9JECAV3ZXRM7","descricao":"$0.043 per GB-Mo for Redshift Managed Storage in South America (Sao Paulo)","faixas":[[0.0,null,0.043]]}},"emr_vcpu":{"servico":"ElasticMapReduce","usagetype":"EMR-SERVERLESS-vCPUHours","unidade":"vCPU-Hours","us-east-1":{"sku":"BUBXH2SDZ7KNYCR5","descricao":"$0.052624 per vCPU per hour in US East (N. Virginia)","faixas":[[0.0,null,0.052624]]},"sa-east-1":{"sku":"TEYVXHFBR4X8Z8N3","descricao":"$0.09048 per vCPU per hour in South America (Sao Paulo)","faixas":[[0.0,null,0.09048]]}},"emr_mem":{"servico":"ElasticMapReduce","usagetype":"EMR-SERVERLESS-MemoryGBHours","unidade":"GB-Hours","us-east-1":{"sku":"FGBXCQKNA66397Q6","descricao":"$0.0057785 per GB per hour in US East (N. Virginia)","faixas":[[0.0,null,0.0057785]]},"sa-east-1":{"sku":"PWFP476ETG8W9X4S","descricao":"$0.00988 per GB per hour in South America (Sao Paulo)","faixas":[[0.0,null,0.00988]]}},"aoss_indexacao":{"servico":"AmazonES","usagetype":"IndexingOCU","unidade":"OCU-hours","us-east-1":{"sku":"4GTYCPXPAQWXNTQ4","descricao":"$0.24 per OCU-hours for IndexingOCU in US East (N. Virginia)","faixas":[[0.0,null,0.24]]},"sa-east-1":{"sku":"Y5E7V7YKHRTHYGWV","descricao":"USD0.381 per OCU-hours for IndexingOCU:IndexingOCU in South America (Sao Paulo)","faixas":[[0.0,null,0.381]]}},"aoss_busca":{"servico":"AmazonES","usagetype":"SearchOCU","unidade":"OCU-hours","us-east-1":{"sku":"TV5CBXF5VXP698KT","descricao":"$0.24 per OCU-hours for SearchOCU in US East (N. Virginia)","faixas":[[0.0,null,0.24]]},"sa-east-1":{"sku":"BAV46RMDN9Q4XP8E","descricao":"USD0.381 per OCU-hours for SearchOCU:SearchOCU in South America (Sao Paulo)","faixas":[[0.0,null,0.381]]}},"bedrock_llama70_in":{"servico":"AmazonBedrock","usagetype":"Llama3-3-70B-input-tokens","unidade":"1K tokens","us-east-1":{"sku":"XPBN9YNK7QGZXBRN","descricao":"$0.00072 per 1K input tokens for Llama 3.3 70B in US East (N. Virginia)","faixas":[[0.0,null,0.00072]]},"sa-east-1":null},"bedrock_llama70_out":{"servico":"AmazonBedrock","usagetype":"Llama3-3-70B-output-tokens","unidade":"1K tokens","us-east-1":{"sku":"NFE9F5EY3U77MWSW","descricao":"$0.00072 per 1K output tokens for Llama 3.3 70B in US East (N. Virginia)","faixas":[[0.0,null,0.00072]]},"sa-east-1":null},"saida_internet":{"servico":"AWSDataTransfer","usagetype":"DataTransfer-Out-Bytes","unidade":"GB","us-east-1":{"sku":"HQEH3ZWJVT46JHRG","descricao":"$0.090 per GB - first 10 TB / month data transfer out beyond the global free tier","faixas":[[0.0,10240.0,0.09],[10240.0,51200.0,0.085],[51200.0,153600.0,0.07],[153600.0,null,0.05]]},"sa-east-1":{"sku":"QKTPK3975YUWDU3Q","descricao":"$0.150 per GB - up to 10 TB / month data transfer out","faixas":[[0.0,10240.0,0.15],[10240.0,51200.0,0.138],[51200.0,153600.0,0.126],[153600.0,null,0.114]]}}},"publicacao":{"AmazonS3/us-east-1":"2026-12-14T23:07:27Z","AWSGlue/us-east-1":"2026-12-15T19:19:14Z","AmazonAthena/us-east-1":"2026-12-01T16:03:06Z","AmazonQuickSight/us-east-1":"2026-10-31T16:01:43Z","AmazonCloudWatch/us-east-1":"2026-12-17T17:17:58Z","AWSSecretsManager/us-east-1":"2026-12-10T17:54:28Z","AmazonKinesis/us-east-1":"2026-12-10T17:55:17Z","AmazonKinesisFirehose/us-east-1":"2026-12-10T17:55:20Z","AWSLambda/us-east-1":"2026-12-10T23:59:12Z","AmazonApiGateway/us-east-1":"2026-12-10T17:54:45Z","AmazonSageMaker/us-east-1":"2026-12-22T21:31:28Z","AmazonRedshift/us-east-1":"2026-12-11T18:36:04Z","ElasticMapReduce/us-east-1":"2026-12-10T17:55:49Z","AmazonES/us-east-1":"2026-12-10T17:55:08Z","AmazonBedrock/us-east-1":"2026-12-22T07:04:00Z","AWSDataTransfer/us-east-1":"2026-12-16T20:12:15Z","AmazonS3/sa-east-1":"2026-12-14T23:07:27Z","AWSGlue/sa-east-1":"2026-12-15T19:19:14Z","AmazonAthena/sa-east-1":"2026-12-01T16:03:06Z","AmazonQuickSight/sa-east-1":"2026-10-31T16:01:43Z","AmazonCloudWatch/sa-east-1":"2026-12-17T17:17:58Z","AWSSecretsManager/sa-east-1":"2026-12-10T17:54:28Z","AmazonKinesis/sa-east-1":"2026-12-10T17:55:17Z","AmazonKinesisFirehose/sa-east-1":"2026-12-10T17:55:20Z","AWSLambda/sa-east-1":"2026-12-10T23:59:12Z","AmazonApiGateway/sa-east-1":"2026-12-10T17:54:45Z","AmazonSageMaker/sa-east-1":"2026-12-22T21:31:28Z","AmazonRedshift/sa-east-1":"2026-12-11T18:36:04Z","ElasticMapReduce/sa-east-1":"2026-12-10T17:55:49Z","AmazonES/sa-east-1":"2026-12-10T17:55:08Z","AmazonBedrock/sa-east-1":"2026-12-22T07:04:00Z","AWSDataTransfer/sa-east-1":"2026-12-16T20:12:15Z"},"cambio":{"data":"2026-12-22","brl_por_usd":5.6769,"fonte":"taxa de referência do BCE"}};
+const PRICES = {"gerado_em":"2026-12-23","fonte":"https://pricing.us-east-1.amazonaws.com","regioes":{"us-east-1":"Norte da Virgínia","sa-east-1":"São Paulo"},"itens":{"s3_standard":{"servico":"AmazonS3","usagetype":"TimedStorage-ByteHrs","unidade":"GB-Mo","us-east-1":{"sku":"WP9ANXZGBYYSGJEA","descricao":"$0.023 per GB - first 50 TB / month of storage used","faixas":[[0.0,51200.0,0.023],[51200.0,512000.0,0.022],[512000.0,null,0.021]]},"sa-east-1":{"sku":"ZNX83R5ZU4NXKACG","descricao":"$0.0405 per GB - first 50 TB / month of storage used","faixas":[[0.0,51200.0,0.0405],[51200.0,512000.0,0.039],[512000.0,null,0.037]]}},"s3_ia":{"servico":"AmazonS3","usagetype":"TimedStorage-SIA-ByteHrs","unidade":"GB-Mo","us-east-1":{"sku":"379GYJUQ5WFBUYGM","descricao":"$0.0125 per GB-Month of storage used in Standard-Infrequent Access","faixas":[[0.0,null,0.0125]]},"sa-east-1":{"sku":"JX8EJ6EW8U55EW87","descricao":"$0.0221 per GB-Month of storage used in Standard-Infrequent Access","faixas":[[0.0,null,0.0221]]}},"s3_glacier_ir":{"servico":"AmazonS3","usagetype":"TimedStorage-GIR-ByteHrs","unidade":"GB-Mo","us-east-1":{"sku":"NMJQ7TNW84EMBGZM","descricao":"$0.004 per GB-Month of storage used in Glacier Instant Retrieval","faixas":[[0.0,null,0.004]]},"sa-east-1":{"sku":"XFR2MVHBGWZ9MK9U","descricao":"$0.0083 per GB-Month of storage used in Glacier Instant Retrieval","faixas":[[0.0,null,0.0083]]}},"s3_put":{"servico":"AmazonS3","usagetype":"Requests-Tier1","unidade":"Requests","us-east-1":{"sku":"E9YHNFENF4XQBZR6","descricao":"$0.005 per 1,000 PUT, COPY, POST, or LIST requests","faixas":[[0.0,null,5e-06]]},"sa-east-1":{"sku":"EFD42GHQBGKAPBHU","descricao":"$0.007 per 1,000 PUT, COPY, POST, or LIST requests","faixas":[[0.0,null,7e-06]]}},"s3_get":{"servico":"AmazonS3","usagetype":"Requests-Tier2","unidade":"Requests","us-east-1":{"sku":"ZWQ6Q48CRJXX4FXE","descricao":"$0.004 per 10,000 GET and all other requests","faixas":[[0.0,null,4e-07]]},"sa-east-1":{"sku":"BRDE588JVSNAD298","descricao":"$0.0056 per 10,000 GET and all other requests","faixas":[[0.0,null,5.6e-07]]}},"glue_etl":{"servico":"AWSGlue","usagetype":"ETL-DPU-Hour","unidade":"DPU-Hour","us-east-1":{"sku":"CXGYW3G8GS2SN9UG","descricao":"$0.44 per Data Processing Unit-Hour for AWS Glue ETL job","faixas":[[0.0,null,0.44]]},"sa-east-1":{"sku":"HKVSWY3QE4VN4D6E","descricao":"$0.69 per Data Processing Unit-Hour for AWS Glue ETL job","faixas":[[0.0,null,0.69]]}},"glue_crawler":{"servico":"AWSGlue","usagetype":"Crawler-DPU-Hour","unidade":"DPU-Hour","us-east-1":{"sku":"7TBP5C45D3X75RCH","descricao":"$0.44 per Data Processing Unit-Hour for AWS Glue crawler","faixas":[[0.0,null,0.44]]},"sa-east-1":{"sku":"RPBPVQMETX2CYCXP","descricao":"$0.69 per Data Processing Unit-Hour for AWS Glue crawler","faixas":[[0.0,null,0.69]]}},"athena_tb":{"servico":"AmazonAthena","usagetype":"DataScannedInTB","unidade":"Terabytes","us-east-1":{"sku":"B6WHE3FUNCDQVVX4","descricao":"5.00 USD per Terabytes for DataScannedInTB in US East (N. Virginia)","faixas":[[0.0,null,5.0]]},"sa-east-1":{"sku":"7WNS6XGWHAMEK4ZQ","descricao":"9.00 USD per Terabytes for DataScannedInTB in South America (Sao Paulo)","faixas":[[0.0,null,9.0]]}},"qs_author":{"servico":"AmazonQuickSight","usagetype":"Author-Pro-Enterprise-Month","unidade":"User","us-east-1":{"sku":"NWBHWA6ZYWY3XSPZ","descricao":"$40.00 per User for QuickSight Enterprise Edition Author Pro in US East (N. Virginia) (us-east-1)","faixas":[[0.0,null,40.0]]},"sa-east-1":{"sku":"Q8F6CK2FN2YBCKBR","descricao":"$40.00 per User for QuickSight Enterprise Edition Author Pro in South America (Sao Paulo) (sa-east-1)","faixas":[[0.0,null,40.0]]}},"qs_reader":{"servico":"AmazonQuickSight","usagetype":"Reader-Enterprise-Month","unidade":"User","us-east-1":{"sku":"B23WCNJ3RN5TAJRH","descricao":"QuickSight Enterprise Edition Reader - US East (N. Virginia) (us-east-1)","faixas":[[0.0,null,3.0]]},"sa-east-1":{"sku":"3MHD5BSCRJ5D3HBC","descricao":"QuickSight Enterprise Edition Reader - South America (Sao Paulo) (sa-east-1)","faixas":[[0.0,null,3.0]]}},"qs_spice":{"servico":"AmazonQuickSight","usagetype":"QS-Enterprise-SPICE","unidade":"GB-Mo","us-east-1":{"sku":"R8PKSKFCHES8YSKK","descricao":"QuickSight Provisioned Enterprise SPICE Capacity in us-east-1","faixas":[[0.0,null,0.38]]},"sa-east-1":{"sku":"ZUNJRESA6MB8GAHQ","descricao":"USD0.38 per GB-Mo for QS-Enterprise-SPICE in South America (Sao Paulo)","faixas":[[0.0,null,0.38]]}},"cw_logs":{"servico":"AmazonCloudWatch","usagetype":"DataProcessing-Bytes","unidade":"GB","us-east-1":{"sku":"S8QGXX5R2BKKMDSJ","descricao":"$0.50 per GB custom log data ingested in Standard log class - US East (Northern Virginia)","faixas":[[0.0,null,0.5]]},"sa-east-1":{"sku":"AW4EB5RGNN8S75Q8","descricao":"$0.90 per GB custom log data ingested in Standard log class - South America (Sao Paulo)","faixas":[[0.0,null,0.9]]}},"secrets":{"servico":"AWSSecretsManager","usagetype":"AWSSecretsManager-Secrets","unidade":"Secrets","us-east-1":{"sku":"BJ3PQ9BYGU6P632F","descricao":"$0.40 per Secret","faixas":[[0.0,null,0.4]]},"sa-east-1":{"sku":"ZXGGBMZPUVET5XER","descricao":"$0.40 per Secret","faixas":[[0.0,null,0.4]]}},"kinesis_hora":{"servico":"AmazonKinesis","usagetype":"OnDemand-StreamHour","unidade":"StreamHr","us-east-1":{"sku":"S69RFKAH58MYJ6TF","descricao":"0.04 per Stream Hour Used","faixas":[[0.0,null,0.04]]},"sa-east-1":{"sku":"7B95RP5WTTZCCW57","descricao":"0.08 per Stream Hour Used","faixas":[[0.0,null,0.08]]}},"kinesis_entrada":{"servico":"AmazonKinesis","usagetype":"OnDemand-BilledIncomingBytes","unidade":"GB","us-east-1":{"sku":"826E7FJQWVKN3CBH","descricao":"0.08 per GB of data written","faixas":[[0.0,null,0.08]]},"sa-east-1":{"sku":"HJM2DJDXAJ3BV2RY","descricao":"0.16 per GB of data written","faixas":[[0.0,null,0.16]]}},"kinesis_leitura":{"servico":"AmazonKinesis","usagetype":"OnDemand-BilledOutgoingBytes","unidade":"GB","us-east-1":{"sku":"PNHYMNK9TM59MTU8","descricao":"0.04 per GB of data read using GetRecords Consumer","faixas":[[0.0,null,0.04]]},"sa-east-1":{"sku":"99AXBAM9RDWV76WY","descricao":"0.08 per GB of data read using GetRecords Consumer","faixas":[[0.0,null,0.08]]}},"firehose_kds":{"servico":"AmazonKinesisFirehose","usagetype":"StreamsSourceBilledBytes","unidade":"GB","us-east-1":{"sku":"9HMQK22ZQCCJWFF6","descricao":"Tier 1 $0.029 per GB of data read from Kinesis Data Streams","faixas":[[0.0,512000.0,0.029],[512000.0,2048000.0,0.025],[2048000.0,null,0.02]]},"sa-east-1":{"sku":"A4MYSCCVQGDJ5CK4","descricao":"Tier 1 $0.058 per GB of data read from Kinesis Data Streams","faixas":[[0.0,512000.0,0.058],[512000.0,2048000.0,0.05],[2048000.0,null,0.04]]}},"firehose_parquet":{"servico":"AmazonKinesisFirehose","usagetype":"DFCBilledBytes","unidade":"GB","us-east-1":{"sku":"MHBWEUY8DCMVQ66Y","descricao":"$0.018 per GB of data format conversion","faixas":[[0.0,null,0.018]]},"sa-east-1":{"sku":"R8DPDV7DP5AS43ZM","descricao":"$0.035 per GB of data format conversion","faixas":[[0.0,null,0.035]]}},"lambda_gbs":{"servico":"AWSLambda","usagetype":"Lambda-GB-Second","unidade":"Lambda-GB-Second","us-east-1":{"sku":"TG3M4CAGBA3NYQBH","descricao":"AWS Lambda - Total Compute - US East (Northern Virginia)-Tier-1","faixas":[[0.0,6000000000.0,1.66667e-05],[6000000000.0,15000000000.0,1.5e-05],[15000000000.0,null,1.33334e-05]]},"sa-east-1":{"sku":"JNXN2GCNDMDR7JAF","descricao":"AWS Lambda - Total Compute - South America (Sao Paulo)-Tier-1","faixas":[[0.0,6000000000.0,1.66667e-05],[6000000000.0,15000000000.0,1.5e-05],[15000000000.0,null,1.33334e-05]]}},"lambda_req":{"servico":"AWSLambda","usagetype":"Request","unidade":"Request","us-east-1":{"sku":"GU2ZS9HVP6QTQ7KE","descricao":"AWS Lambda - Total Requests - US East (Northern Virginia)","faixas":[[0.0,null,2e-07]]},"sa-east-1":{"sku":"7TZ969MZND3Z6HD7","descricao":"AWS Lambda - Total Requests - South America (Sao Paulo)","faixas":[[0.0,null,2e-07]]}},"apigw_http":{"servico":"AmazonApiGateway","usagetype":"ApiGatewayHttpRequest","unidade":"Requests","us-east-1":{"sku":"FC2TWT2UEPTBKVBX","descricao":"$1/million requests - API Gateway HTTP API (first 300 million)","faixas":[[0.0,300000000.0,1e-06],[300000000.0,null,9e-07]]},"sa-east-1":{"sku":"V7XMXXZ5Y2XE2WK9","descricao":"$1.59/million requests - API Gateway HTTP API (first 300 million)","faixas":[[0.0,300000000.0,1.59e-06],[300000000.0,null,1.43e-06]]}},"sm_studio":{"servico":"AmazonSageMaker","usagetype":"Studio:JupyterLab-ml.m5.xlarge","unidade":"Hrs","us-east-1":{"sku":"3VQ5YEDVG642FXKD","descricao":"$0.23 per JupyterLab ml.m5.xlarge hour in US East (N. Virginia)","faixas":[[0.0,null,0.23]],"savings_plan":{"1yr":0.1692,"3yr":0.1164}},"sa-east-1":{"sku":"S6EPHCMVV8CPRNDJ","descricao":"$0.367 per JupyterLab ml.m5.xlarge hour in South America (Sao Paulo)","faixas":[[0.0,null,0.367]],"savings_plan":{"1yr":0.2496,"3yr":0.1908}}},"sm_treino_m5":{"servico":"AmazonSageMaker","usagetype":"Train:ml.m5.2xlarge","unidade":"Hrs","us-east-1":{"sku":"MKCA82RBG2WSQU7A","descricao":"$0.461 per Training ml.m5.2xlarge hour in US East (N. Virginia)","faixas":[[0.0,null,0.461]],"savings_plan":{"1yr":0.3384,"3yr":0.234}},"sa-east-1":{"sku":"DSN3Y5SDZQVT9MC2","descricao":"$0.734 per Training ml.m5.2xlarge hour in South America (Sao Paulo)","faixas":[[0.0,null,0.734]],"savings_plan":{"1yr":0.498,"3yr":0.3816}}},"sm_endpoint_m5":{"servico":"AmazonSageMaker","usagetype":"Host:ml.m5.xlarge","unidade":"Hrs","us-east-1":{"sku":"JDZQJFUVUR8SUWHS","descricao":"$0.23 per Hosting ml.m5.xlarge hour in US East (N. Virginia)","faixas":[[0.0,null,0.23]],"savings_plan":{"1yr":0.1692,"3yr":0.1164}},"sa-east-1":{"sku":"9NR5MKFDWF6QDD33","descricao":"$0.367 per Hosting ml.m5.xlarge hour in South America (Sao Paulo)","faixas":[[0.0,null,0.367]],"savings_plan":{"1yr":0.2496,"3yr":0.1908}}},"sm_treino_p4d":{"servico":"AmazonSageMaker","usagetype":"Train:ml.p4d.24xlarge","unidade":"Hrs","us-east-1":{"sku":"9XGVWKSQA9UM4JZ2","descricao":"$25.2512883 per hour for Training ml.p4d.24xlarge in US East (N. Virginia)","faixas":[[0.0,null,25.2512883]],"savings_plan":{"1yr":19.211109,"3yr":17.248567}},"sa-east-1":{"sku":"CJJSHV4UYDUG73W2","descricao":"$40.890435 per hour for Training ml.p4d.24xlarge in South America (Sao Paulo)","faixas":[[0.0,null,40.890435]],"savings_plan":{"1yr":31.109313,"3yr":27.690263}}},"sm_endpoint_g5":{"servico":"AmazonSageMaker","usagetype":"Host:ml.g5.48xlarge","unidade":"Hrs","us-east-1":{"sku":"TYH86AGC5XKHXBYK","descricao":"$20.360 per Hosting ml.g5.48xlarge hour in US East (N. Virginia)","faixas":[[0.0,null,20.36]],"savings_plan":{"1yr":16.0335,"3yr":10.9944}},"sa-east-1":{"sku":"NENDHUJSGF7PQJWZ","descricao":"$34.608 per Hosting ml.g5.48xlarge hour in South America (Sao Paulo)","faixas":[[0.0,null,34.608]],"savings_plan":{"1yr":27.2537625,"3yr":18.6883}}},"sm_lote_g5":{"servico":"AmazonSageMaker","usagetype":"Tsform:ml.g5.2xlarge","unidade":"Hrs","us-east-1":{"sku":"7KEGZ6D2TQB9P2KH","descricao":"$1.515 per BatchTransform Job ml.g5.2xlarge hour in US East (N. Virginia)","faixas":[[0.0,null,1.515]],"savings_plan":{"1yr":1.1930625,"3yr":0.8181}},"sa-east-1":{"sku":"357V9THX5CFGKZCM","descricao":"$2.5752 per BatchTransform Job ml.g5.2xlarge hour in South America (Sao Paulo)","faixas":[[0.0,null,2.5752]],"savings_plan":{"1yr":2.027975,"3yr":1.3906125}}},"redshift_rpu":{"servico":"AmazonRedshift","usagetype":"Redshift:ServerlessUsage","unidade":"RPU-Hr","us-east-1":{"sku":"E5AB8HE46XNNWE2Z","descricao":"$0.375 per RPU-Hr for Redshift Serverless compute charges in US East (N. Virginia)","faixas":[[0.0,null,0.375]]},"sa-east-1":{"sku":"RPQGYDVN6AST6EJD","descricao":"$0.5976 per RPU-Hr for Redshift Serverless compute charges in South America (Sao Paulo)","faixas":[[0.0,null,0.5976]]}},"redshift_rms":{"servico":"AmazonRedshift","usagetype":"RMS:Serverless","unidade":"GB-Mo","us-east-1":{"sku":"4D22YRE9BB4PNBSA","descricao":"$0.024 per GB-Mo for Redshift Managed Storage in US East (N. Virginia)","faixas":[[0.0,null,0.024]]},"sa-east-1":{"sku":"44DM9JECAV3ZXRM7","descricao":"$0.043 per GB-Mo for Redshift Managed Storage in South America (Sao Paulo)","faixas":[[0.0,null,0.043]]}},"emr_vcpu":{"servico":"ElasticMapReduce","usagetype":"EMR-SERVERLESS-vCPUHours","unidade":"vCPU-Hours","us-east-1":{"sku":"BUBXH2SDZ7KNYCR5","descricao":"$0.052624 per vCPU per hour in US East (N. Virginia)","faixas":[[0.0,null,0.052624]]},"sa-east-1":{"sku":"TEYVXHFBR4X8Z8N3","descricao":"$0.09048 per vCPU per hour in South America (Sao Paulo)","faixas":[[0.0,null,0.09048]]}},"emr_mem":{"servico":"ElasticMapReduce","usagetype":"EMR-SERVERLESS-MemoryGBHours","unidade":"GB-Hours","us-east-1":{"sku":"FGBXCQKNA66397Q6","descricao":"$0.0057785 per GB per hour in US East (N. Virginia)","faixas":[[0.0,null,0.0057785]]},"sa-east-1":{"sku":"PWFP476ETG8W9X4S","descricao":"$0.00988 per GB per hour in South America (Sao Paulo)","faixas":[[0.0,null,0.00988]]}},"aoss_indexacao":{"servico":"AmazonES","usagetype":"IndexingOCU","unidade":"OCU-hours","us-east-1":{"sku":"4GTYCPXPAQWXNTQ4","descricao":"$0.24 per OCU-hours for IndexingOCU in US East (N. Virginia)","faixas":[[0.0,null,0.24]]},"sa-east-1":{"sku":"Y5E7V7YKHRTHYGWV","descricao":"USD0.381 per OCU-hours for IndexingOCU:IndexingOCU in South America (Sao Paulo)","faixas":[[0.0,null,0.381]]}},"aoss_busca":{"servico":"AmazonES","usagetype":"SearchOCU","unidade":"OCU-hours","us-east-1":{"sku":"TV5CBXF5VXP698KT","descricao":"$0.24 per OCU-hours for SearchOCU in US East (N. Virginia)","faixas":[[0.0,null,0.24]]},"sa-east-1":{"sku":"BAV46RMDN9Q4XP8E","descricao":"USD0.381 per OCU-hours for SearchOCU:SearchOCU in South America (Sao Paulo)","faixas":[[0.0,null,0.381]]}},"bedrock_llama70_in":{"servico":"AmazonBedrock","usagetype":"Llama3-3-70B-input-tokens","unidade":"1K tokens","us-east-1":{"sku":"XPBN9YNK7QGZXBRN","descricao":"$0.00072 per 1K input tokens for Llama 3.3 70B in US East (N. Virginia)","faixas":[[0.0,null,0.00072]]},"sa-east-1":null},"bedrock_llama70_out":{"servico":"AmazonBedrock","usagetype":"Llama3-3-70B-output-tokens","unidade":"1K tokens","us-east-1":{"sku":"NFE9F5EY3U77MWSW","descricao":"$0.00072 per 1K output tokens for Llama 3.3 70B in US East (N. Virginia)","faixas":[[0.0,null,0.00072]]},"sa-east-1":null},"saida_internet":{"servico":"AWSDataTransfer","usagetype":"DataTransfer-Out-Bytes","unidade":"GB","us-east-1":{"sku":"HQEH3ZWJVT46JHRG","descricao":"$0.090 per GB - first 10 TB / month data transfer out beyond the global free tier","faixas":[[0.0,10240.0,0.09],[10240.0,51200.0,0.085],[51200.0,153600.0,0.07],[153600.0,null,0.05]]},"sa-east-1":{"sku":"QKTPK3975YUWDU3Q","descricao":"$0.150 per GB - up to 10 TB / month data transfer out","faixas":[[0.0,10240.0,0.15],[10240.0,51200.0,0.138],[51200.0,153600.0,0.126],[153600.0,null,0.114]]}}},"publicacao":{"AmazonS3/us-east-1":"2026-12-14T23:07:27Z","AWSGlue/us-east-1":"2026-12-15T19:19:14Z","AmazonAthena/us-east-1":"2026-12-01T16:03:06Z","AmazonQuickSight/us-east-1":"2026-10-31T16:01:43Z","AmazonCloudWatch/us-east-1":"2026-12-17T17:17:58Z","AWSSecretsManager/us-east-1":"2026-12-10T17:54:28Z","AmazonKinesis/us-east-1":"2026-12-10T17:55:17Z","AmazonKinesisFirehose/us-east-1":"2026-12-10T17:55:20Z","AWSLambda/us-east-1":"2026-12-10T23:59:12Z","AmazonApiGateway/us-east-1":"2026-12-10T17:54:45Z","AmazonSageMaker/us-east-1":"2026-12-22T21:31:28Z","AmazonRedshift/us-east-1":"2026-12-11T18:36:04Z","ElasticMapReduce/us-east-1":"2026-12-10T17:55:49Z","AmazonES/us-east-1":"2026-12-10T17:55:08Z","AmazonBedrock/us-east-1":"2026-12-22T07:04:00Z","AWSDataTransfer/us-east-1":"2026-12-16T20:12:15Z","AmazonS3/sa-east-1":"2026-12-14T23:07:27Z","AWSGlue/sa-east-1":"2026-12-15T19:19:14Z","AmazonAthena/sa-east-1":"2026-12-01T16:03:06Z","AmazonQuickSight/sa-east-1":"2026-10-31T16:01:43Z","AmazonCloudWatch/sa-east-1":"2026-12-17T17:17:58Z","AWSSecretsManager/sa-east-1":"2026-12-10T17:54:28Z","AmazonKinesis/sa-east-1":"2026-12-10T17:55:17Z","AmazonKinesisFirehose/sa-east-1":"2026-12-10T17:55:20Z","AWSLambda/sa-east-1":"2026-12-10T23:59:12Z","AmazonApiGateway/sa-east-1":"2026-12-10T17:54:45Z","AmazonSageMaker/sa-east-1":"2026-12-22T21:31:28Z","AmazonRedshift/sa-east-1":"2026-12-11T18:36:04Z","ElasticMapReduce/sa-east-1":"2026-12-10T17:55:49Z","AmazonES/sa-east-1":"2026-12-10T17:55:08Z","AmazonBedrock/sa-east-1":"2026-12-22T07:04:00Z","AWSDataTransfer/sa-east-1":"2026-12-16T20:12:15Z"},"cambio":{"data":"2026-12-22","brl_por_usd":5.6769,"fonte":"taxa de referência do BCE"}};
 const CONFIG = {"camadas":["Ingestão","Armazenamento","Processamento","Machine learning","Consumo","Operação"],"cenarios":{"pequena":{"titulo":"Dashboard de vendas de um e-commerce","escala":"Pequena escala","contexto":"Loja online com cerca de 150 mil pedidos por mês e um PostgreSQL transacional que já existe. A diretoria quer um painel diário de vendas, funil, ticket médio e estoque. Quatro analistas montam os painéis e 40 gestores consultam. Dado do dia anterior basta.","unidade_negocio":{"rotulo":"pedido","param":"pedidos_mes"},"parametros":{"pedidos_mes":{"valor":150000,"rotulo":"Pedidos por mês","unidade":"pedidos","grupo":"Negócio"},"dados_gb":{"valor":200,"rotulo":"Lago de dados no S3 (Parquet)","unidade":"GB","grupo":"Armazenamento"},"put_mil":{"valor":300,"rotulo":"Gravações no S3","unidade":"mil por mês","grupo":"Armazenamento"},"get_mil":{"valor":3000,"rotulo":"Leituras no S3","unidade":"mil por mês","grupo":"Armazenamento"},"execucoes_mes":{"valor":30,"rotulo":"Cargas por mês","unidade":"cargas","grupo":"Processamento"},"dpu_etl":{"valor":5,"rotulo":"Tamanho do job do Glue","unidade":"DPU","grupo":"Processamento"},"horas_etl":{"valor":0.25,"rotulo":"Duração do job do Glue","unidade":"horas","grupo":"Processamento"},"dpu_crawler":{"valor":2,"rotulo":"Tamanho do crawler","unidade":"DPU","grupo":"Processamento"},"horas_crawler":{"valor":0.17,"rotulo":"Duração do crawler","unidade":"horas","grupo":"Processamento"},"consultas_mes":{"valor":2000,"rotulo":"Consultas no Athena","unidade":"por mês","grupo":"Consumo"},"gb_por_consulta":{"valor":0.5,"rotulo":"Dado lido por consulta","unidade":"GB","grupo":"Consumo"},"gb_por_carga_spice":{"valor":20,"rotulo":"Dado lido em cada atualização do SPICE","unidade":"GB","grupo":"Consumo"},"autores":{"valor":4,"rotulo":"Autores no QuickSight","unidade":"usuários","grupo":"Consumo"},"leitores":{"valor":40,"rotulo":"Leitores no QuickSight","unidade":"usuários","grupo":"Consumo"},"spice_gb":{"valor":30,"rotulo":"Capacidade SPICE extra","unidade":"GB","grupo":"Consumo"},"logs_gb":{"valor":5,"rotulo":"Logs no CloudWatch","unidade":"GB por mês","grupo":"Operação"},"segredos":{"valor":2,"rotulo":"Segredos (credenciais do banco)","unidade":"segredos","grupo":"Operação"}},"linhas":[{"servico":"AWS Glue","item":"Job de extração do PostgreSQL para Parquet","camada":"Ingestão","preco":"glue_etl","qtd":["dpu_etl","horas_etl","execucoes_mes"]},{"servico":"Amazon S3","item":"Lago de dados (Standard)","camada":"Armazenamento","preco":"s3_standard","qtd":["dados_gb"]},{"servico":"Amazon S3","item":"Gravações (PUT)","camada":"Armazenamento","preco":"s3_put","qtd":["put_mil"],"fator":1000},{"servico":"Amazon S3","item":"Leituras (GET)","camada":"Armazenamento","preco":"s3_get","qtd":["get_mil"],"fator":1000},{"servico":"AWS Glue","item":"Crawler do catálogo","camada":"Processamento","preco":"glue_crawler","qtd":["dpu_crawler","horas_crawler","execucoes_mes"]},{"servico":"Amazon Athena","item":"Consultas dos analistas","camada":"Processamento","preco":"athena_tb","qtd":["consultas_mes","gb_por_consulta"],"fator":0.0009765625},{"servico":"Amazon Athena","item":"Atualização diária do SPICE","camada":"Processamento","preco":"athena_tb","qtd":["gb_por_carga_spice","execucoes_mes"],"fator":0.0009765625},{"servico":"Amazon QuickSight","item":"Autores","camada":"Consumo","preco":"qs_author","qtd":["autores"]},{"servico":"Amazon QuickSight","item":"Leitores","camada":"Consumo","preco":"qs_reader","qtd":["leitores"]},{"servico":"Amazon QuickSight","item":"SPICE extra","camada":"Consumo","preco":"qs_spice","qtd":["spice_gb"]},{"servico":"Amazon CloudWatch","item":"Logs","camada":"Operação","preco":"cw_logs","qtd":["logs_gb"]},{"servico":"AWS Secrets Manager","item":"Credenciais","camada":"Operação","preco":"secrets","qtd":["segredos"]}]},"media":{"titulo":"Previsão de vendas em tempo real para uma rede de varejo","escala":"Média escala","contexto":"Rede com 400 lojas. Cada venda sai do caixa em streaming, cerca de 6 milhões de eventos por dia. Um modelo de demanda por loja e produto responde aos sistemas de reposição por API e é retreinado toda semana. Quatro cientistas de dados, analistas no Redshift e painéis para a gestão.","unidade_negocio":{"rotulo":"mil previsões servidas","param":"requisicoes_api_milhoes","fator":1000},"parametros":{"eventos_dia_milhoes":{"valor":6,"rotulo":"Eventos de venda por dia","unidade":"milhões","grupo":"Ingestão"},"kb_evento":{"valor":1,"rotulo":"Tamanho do evento","unidade":"KB","grupo":"Ingestão"},"consumidores":{"valor":2,"rotulo":"Consumidores do stream","unidade":"consumidores","grupo":"Ingestão"},"duracao_lambda_s":{"valor":0.3,"rotulo":"Duração da Lambda por lote de 100","unidade":"segundos","grupo":"Ingestão"},"memoria_lambda_gb":{"valor":0.5,"rotulo":"Memória da Lambda","unidade":"GB","grupo":"Ingestão"},"dados_gb":{"valor":3072,"rotulo":"Histórico e atributos no S3","unidade":"GB","grupo":"Armazenamento"},"put_mil":{"valor":1000,"rotulo":"Gravações no S3","unidade":"mil por mês","grupo":"Armazenamento"},"get_mil":{"valor":10000,"rotulo":"Leituras no S3","unidade":"mil por mês","grupo":"Armazenamento"},"execucoes_mes":{"valor":30,"rotulo":"Cargas de atributos por mês","unidade":"cargas","grupo":"Processamento"},"dpu_etl":{"valor":10,"rotulo":"Tamanho do job do Glue","unidade":"DPU","grupo":"Processamento"},"horas_etl":{"valor":0.5,"rotulo":"Duração do job do Glue","unidade":"horas","grupo":"Processamento"},"cientistas":{"valor":4,"rotulo":"Cientistas no SageMaker Studio","unidade":"pessoas","grupo":"Machine learning"},"horas_studio":{"valor":120,"rotulo":"Horas de notebook por pessoa","unidade":"horas por mês","grupo":"Machine learning"},"retreinos_mes":{"valor":4,"rotulo":"Retreinos por mês","unidade":"retreinos","grupo":"Machine learning"},"horas_treino":{"valor":2,"rotulo":"Duração do retreino","unidade":"horas","grupo":"Machine learning"},"horas_experimentos":{"valor":40,"rotulo":"Experimentos e busca de hiperparâmetros","unidade":"horas por mês","grupo":"Machine learning"},"instancias_endpoint":{"valor":2,"rotulo":"Instâncias do endpoint (duas zonas)","unidade":"instâncias","grupo":"Machine learning"},"requisicoes_api_milhoes":{"valor":15,"rotulo":"Previsões pedidas pela API","unidade":"milhões por mês","grupo":"Consumo"},"rpu_base":{"valor":8,"rotulo":"Capacidade base do Redshift Serverless","unidade":"RPU","grupo":"Consumo"},"horas_redshift_dia":{"valor":6,"rotulo":"Horas de uso do Redshift por dia útil","unidade":"horas","grupo":"Consumo"},"dias_uteis":{"valor":22,"rotulo":"Dias úteis no mês","unidade":"dias","grupo":"Consumo"},"redshift_gb":{"valor":800,"rotulo":"Dado guardado no Redshift","unidade":"GB","grupo":"Consumo"},"autores":{"valor":6,"rotulo":"Autores no QuickSight","unidade":"usuários","grupo":"Consumo"},"leitores":{"valor":60,"rotulo":"Leitores no QuickSight","unidade":"usuários","grupo":"Consumo"},"logs_gb":{"valor":30,"rotulo":"Logs no CloudWatch","unidade":"GB por mês","grupo":"Operação"},"segredos":{"valor":4,"rotulo":"Segredos","unidade":"segredos","grupo":"Operação"}},"linhas":[{"servico":"Amazon Kinesis Data Streams","item":"Stream sob demanda","camada":"Ingestão","preco":"kinesis_hora","qtd":[],"fator":730},{"servico":"Amazon Kinesis Data Streams","item":"Dado gravado","camada":"Ingestão","preco":"kinesis_entrada","qtd":["eventos_dia_milhoes","kb_evento"],"fator":28.6102294921875},{"servico":"Amazon Kinesis Data Streams","item":"Dado lido pelos consumidores","camada":"Ingestão","preco":"kinesis_leitura","qtd":["eventos_dia_milhoes","kb_evento","consumidores"],"fator":28.6102294921875},{"servico":"Amazon Data Firehose","item":"Entrega no S3","camada":"Ingestão","preco":"firehose_kds","qtd":["eventos_dia_milhoes","kb_evento"],"fator":28.6102294921875},{"servico":"Amazon Data Firehose","item":"Conversão para Parquet","camada":"Ingestão","preco":"firehose_parquet","qtd":["eventos_dia_milhoes","kb_evento"],"fator":28.6102294921875},{"servico":"AWS Lambda","item":"Atributos em tempo real (requisições)","camada":"Ingestão","preco":"lambda_req","qtd":["eventos_dia_milhoes"],"fator":300000},{"servico":"AWS Lambda","item":"Atributos em tempo real (computação)","camada":"Ingestão","preco":"lambda_gbs","qtd":["eventos_dia_milhoes","duracao_lambda_s","memoria_lambda_gb"],"fator":300000},{"servico":"Amazon S3","item":"Histórico e atributos (Standard)","camada":"Armazenamento","preco":"s3_standard","qtd":["dados_gb"]},{"servico":"Amazon S3","item":"Gravações (PUT)","camada":"Armazenamento","preco":"s3_put","qtd":["put_mil"],"fator":1000},{"servico":"Amazon S3","item":"Leituras (GET)","camada":"Armazenamento","preco":"s3_get","qtd":["get_mil"],"fator":1000},{"servico":"AWS Glue","item":"Job diário de atributos","camada":"Processamento","preco":"glue_etl","qtd":["dpu_etl","horas_etl","execucoes_mes"]},{"servico":"Amazon SageMaker","item":"Studio (ml.m5.xlarge)","camada":"Machine learning","preco":"sm_studio","qtd":["cientistas","horas_studio"]},{"servico":"Amazon SageMaker","item":"Retreino semanal (ml.m5.2xlarge)","camada":"Machine learning","preco":"sm_treino_m5","qtd":["retreinos_mes","horas_treino"]},{"servico":"Amazon SageMaker","item":"Experimentos (ml.m5.2xlarge)","camada":"Machine learning","preco":"sm_treino_m5","qtd":["horas_experimentos"]},{"servico":"Amazon SageMaker","item":"Endpoint em tempo real (ml.m5.xlarge)","camada":"Machine learning","preco":"sm_endpoint_m5","qtd":["instancias_endpoint"],"fator":730},{"servico":"Amazon API Gateway","item":"API HTTP de previsões","camada":"Consumo","preco":"apigw_http","qtd":["requisicoes_api_milhoes"],"fator":1000000},{"servico":"Amazon Redshift Serverless","item":"Computação","camada":"Consumo","preco":"redshift_rpu","qtd":["rpu_base","horas_redshift_dia","dias_uteis"]},{"servico":"Amazon Redshift Serverless","item":"Armazenamento gerenciado","camada":"Consumo","preco":"redshift_rms","qtd":["redshift_gb"]},{"servico":"Amazon QuickSight","item":"Autores","camada":"Consumo","preco":"qs_author","qtd":["autores"]},{"servico":"Amazon QuickSight","item":"Leitores","camada":"Consumo","preco":"qs_reader","qtd":["leitores"]},{"servico":"Amazon CloudWatch","item":"Logs","camada":"Operação","preco":"cw_logs","qtd":["logs_gb"]},{"servico":"AWS Secrets Manager","item":"Credenciais","camada":"Operação","preco":"secrets","qtd":["segredos"]}]},"grande":{"titulo":"Corpus para ajuste fino de um LLM e chatbot com RAG","escala":"Larga escala","contexto":"Empresa com 80 TB de documentos, contratos e históricos de atendimento. O dado é limpo, deduplicado e vira corpus para o ajuste fino (LoRA) de um modelo aberto de 70 bilhões de parâmetros, e o chatbot responde a clientes com RAG sobre os mesmos documentos. 30 mil usuários ativos por mês, 20 conversas cada, 2.500 tokens de entrada (pergunta e contexto) e 400 de saída por conversa.","unidade_negocio":{"rotulo":"conversa","param":"conversas_mes"},"opcoes":{"hospedagem":{"valor":"endpoint","rotulo":"Onde o modelo roda","escolhas":{"endpoint":"Endpoint próprio no SageMaker","bedrock":"Llama 3.3 70B no Bedrock"}}},"parametros":{"quente_tb":{"valor":28,"rotulo":"Dado quente no S3 (corpus e recentes)","unidade":"TB","grupo":"Armazenamento"},"frio_tb":{"valor":60,"rotulo":"Dado bruto antigo (Glacier Instant Retrieval)","unidade":"TB","grupo":"Armazenamento"},"vcpu_horas_mil":{"valor":40,"rotulo":"Processamento Spark no EMR Serverless","unidade":"mil vCPU-hora por mês","grupo":"Processamento"},"gb_por_vcpu":{"valor":4,"rotulo":"Memória por vCPU","unidade":"GB","grupo":"Processamento"},"tb_athena":{"valor":20,"rotulo":"Dado lido no Athena para explorar o corpus","unidade":"TB por mês","grupo":"Processamento"},"horas_embeddings":{"valor":150,"rotulo":"Geração de embeddings em lote (ml.g5.2xlarge)","unidade":"horas por mês","grupo":"Machine learning"},"cientistas":{"valor":6,"rotulo":"Cientistas no SageMaker Studio","unidade":"pessoas","grupo":"Machine learning"},"horas_studio":{"valor":120,"rotulo":"Horas de notebook por pessoa","unidade":"horas por mês","grupo":"Machine learning"},"ajustes_mes":{"valor":1,"rotulo":"Rodadas de ajuste fino por mês","unidade":"rodadas","grupo":"Machine learning"},"instancias_treino":{"valor":2,"rotulo":"Instâncias por rodada (ml.p4d.24xlarge)","unidade":"instâncias","grupo":"Machine learning"},"horas_ajuste":{"valor":36,"rotulo":"Duração da rodada de ajuste","unidade":"horas","grupo":"Machine learning"},"instancias_endpoint":{"valor":2,"rotulo":"Instâncias do endpoint (ml.g5.48xlarge)","unidade":"instâncias","grupo":"Machine learning"},"ocu_indexacao":{"valor":2,"rotulo":"OCUs de indexação no OpenSearch Serverless","unidade":"OCU","grupo":"Consumo"},"ocu_busca":{"valor":4,"rotulo":"OCUs de busca no OpenSearch Serverless","unidade":"OCU","grupo":"Consumo"},"usuarios_mil":{"valor":30,"rotulo":"Usuários ativos","unidade":"mil por mês","grupo":"Consumo"},"conversas_usuario":{"valor":20,"rotulo":"Conversas por usuário","unidade":"por mês","grupo":"Consumo"},"mensagens_conversa":{"valor":6,"rotulo":"Mensagens por conversa","unidade":"mensagens","grupo":"Consumo"},"tokens_entrada":{"valor":2500,"rotulo":"Tokens de entrada por conversa","unidade":"tokens","grupo":"Consumo"},"tokens_saida":{"valor":400,"rotulo":"Tokens de saída por conversa","unidade":"tokens","grupo":"Consumo"},"segundos_lambda":{"valor":1,"rotulo":"Duração da Lambda por mensagem","unidade":"segundos","grupo":"Consumo"},"memoria_lambda_gb":{"valor":1,"rotulo":"Memória da Lambda","unidade":"GB","grupo":"Consumo"},"saida_gb":{"valor":300,"rotulo":"Saída para a internet","unidade":"GB por mês","grupo":"Consumo"},"logs_gb":{"valor":200,"rotulo":"Logs no CloudWatch","unidade":"GB por mês","grupo":"Operação"}},"derivados":{"conversas_mes":{"qtd":["usuarios_mil","conversas_usuario"],"fator":1000}},"linhas":[{"servico":"Amazon S3","item":"Dado quente (Standard)","camada":"Armazenamento","preco":"s3_standard","qtd":["quente_tb"],"fator":1024},{"servico":"Amazon S3","item":"Dado bruto antigo (Glacier Instant Retrieval)","camada":"Armazenamento","preco":"s3_glacier_ir","qtd":["frio_tb"],"fator":1024},{"servico":"Amazon EMR Serverless","item":"Limpeza e deduplicação (vCPU)","camada":"Processamento","preco":"emr_vcpu","qtd":["vcpu_horas_mil"],"fator":1000},{"servico":"Amazon EMR Serverless","item":"Limpeza e deduplicação (memória)","camada":"Processamento","preco":"emr_mem","qtd":["vcpu_horas_mil","gb_por_vcpu"],"fator":1000},{"servico":"Amazon Athena","item":"Exploração do corpus","camada":"Processamento","preco":"athena_tb","qtd":["tb_athena"]},{"servico":"Amazon SageMaker","item":"Embeddings em lote (ml.g5.2xlarge)","camada":"Machine learning","preco":"sm_lote_g5","qtd":["horas_embeddings"]},{"servico":"Amazon SageMaker","item":"Studio (ml.m5.xlarge)","camada":"Machine learning","preco":"sm_studio","qtd":["cientistas","horas_studio"]},{"servico":"Amazon SageMaker","item":"Ajuste fino LoRA (ml.p4d.24xlarge)","camada":"Machine learning","preco":"sm_treino_p4d","qtd":["ajustes_mes","instancias_treino","horas_ajuste"]},{"servico":"Amazon SageMaker","item":"Endpoint do modelo (ml.g5.48xlarge)","camada":"Machine learning","preco":"sm_endpoint_g5","qtd":["instancias_endpoint"],"fator":730,"quando":{"hospedagem":"endpoint"}},{"servico":"Amazon Bedrock","item":"Llama 3.3 70B, tokens de entrada","camada":"Machine learning","preco":"bedrock_llama70_in","qtd":["conversas_mes","tokens_entrada"],"fator":0.001,"quando":{"hospedagem":"bedrock"}},{"servico":"Amazon Bedrock","item":"Llama 3.3 70B, tokens de saída","camada":"Machine learning","preco":"bedrock_llama70_out","qtd":["conversas_mes","tokens_saida"],"fator":0.001,"quando":{"hospedagem":"bedrock"}},{"servico":"Amazon OpenSearch Serverless","item":"Índice vetorial (indexação)","camada":"Consumo","preco":"aoss_indexacao","qtd":["ocu_indexacao"],"fator":730},{"servico":"Amazon OpenSearch Serverless","item":"Índice vetorial (busca)","camada":"Consumo","preco":"aoss_busca","qtd":["ocu_busca"],"fator":730},{"servico":"Amazon API Gateway","item":"API HTTP do chat","camada":"Consumo","preco":"apigw_http","qtd":["conversas_mes","mensagens_conversa"]},{"servico":"AWS Lambda","item":"Orquestração do RAG (requisições)","camada":"Consumo","preco":"lambda_req","qtd":["conversas_mes","mensagens_conversa"]},{"servico":"AWS Lambda","item":"Orquestração do RAG (computação)","camada":"Consumo","preco":"lambda_gbs","qtd":["conversas_mes","mensagens_conversa","segundos_lambda","memoria_lambda_gb"]},{"servico":"AWS Data Transfer","item":"Saída para a internet","camada":"Consumo","preco":"saida_internet","qtd":["saida_gb"]},{"servico":"Amazon CloudWatch","item":"Logs","camada":"Operação","preco":"cw_logs","qtd":["logs_gb"]}]}}};
-const CORES = Object.fromEntries(CONFIG.camadas.map((c, i) => [c, `var(--series-${i + 1})`]));
-// textos fixos em i18n/pt-BR.js e i18n/en.js; os que vêm dos dados (cenários, itens, regiões) em i18n/dados.en.js
+const COLORS = Object.fromEntries(CONFIG.camadas.map((c, i) => [c, `var(--series-${i + 1})`]));
+// fixed texts in i18n/pt-BR.js and i18n/en.js; the ones that come from the data (scenarios, items, regions) in i18n/data.en.js
 const t = i18n.t;
 const loc = () => i18n.locale();
-const tr = (s) => (i18n.idioma() === "pt-BR" ? s : ((window.I18N_DADOS || {})[i18n.idioma()] || {})[s] ?? s);
+const tr = (s) => (i18n.lang() === "pt-BR" ? s : ((window.I18N_DATA || {})[i18n.lang()] || {})[s] ?? s);
 const usd = (x, d = 0) => Number.isFinite(x) ? x.toLocaleString(loc(), { style: "currency", currency: "USD", maximumFractionDigits: d, minimumFractionDigits: d }) : t("valor.semPreco");
-// em inglês o real sai como "R$ 1,234", com espaço, igual ao português
+// in English the real is shown as "R$ 1,234", with a space, as in Portuguese
 const brl = (x) => Number.isFinite(x) ? x.toLocaleString(loc(), { style: "currency", currency: "BRL", maximumFractionDigits: 0 }).replace(/^R\$(?=\d)/, "R$\u00a0") : "";
 const pct = (v, t) => v / t < 0.005 ? "<1%" : `${Math.round(100 * v / t)}%`;
 const num = (x) => x.toLocaleString(loc(), { maximumFractionDigits: x < 10 ? 2 : 0 });
-const precoUnit = (x) => {
+const unitPrice = (x) => {
   if (!Number.isFinite(x)) return "";
   const d = x >= 1 ? 2 : Math.min(8, 2 - Math.floor(Math.log10(x)) + 1);
   return x.toLocaleString(loc(), { style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: d });
 };
 
-const estado = { cenario: "pequena", ajustes: {}, regiao: "us-east-1", compromisso: "sob_demanda",
-  cambio: PRECOS.cambio ? PRECOS.cambio.brl_por_usd : 5.5 };
+const state = { scenario: "pequena", overrides: {}, region: "us-east-1", commitment: "sob_demanda",
+  fx: PRICES.cambio ? PRICES.cambio.brl_por_usd : 5.5 };
 const $ = (id) => document.getElementById(id);
-// unidade da AWS -> chave "unidade.X" nos dicionários; sem chave, mostra a da AWS
-const unidade = (u) => { if (!u) return ""; const k = `unidade.${u}`; const s = t(k); return s === k ? u : s; };
-const data = (iso) => i18n.data(new Date(iso.slice(0, 10) + "T00:00:00Z"), i18n.idioma() === "en"
+// AWS unit -> key "unidade.X" in the dictionaries; with no key, shows the AWS one
+const unit = (u) => { if (!u) return ""; const k = `unidade.${u}`; const s = t(k); return s === k ? u : s; };
+const date = (iso) => i18n.date(new Date(iso.slice(0, 10) + "T00:00:00Z"), i18n.lang() === "en"
   ? { dateStyle: "medium", timeZone: "UTC" } : { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
-const temPlano = (cen) => cen.linhas.some((l) => Object.values(PRECOS.itens[l.preco]).some((r) => r && r.savings_plan));
-const deHash = () => { const h = location.hash.slice(1); if (h in CONFIG.cenarios) estado.cenario = h; };
+const hasPlan = (scen) => scen.linhas.some((l) => Object.values(PRICES.itens[l.preco]).some((r) => r && r.savings_plan));
+const fromHash = () => { const h = location.hash.slice(1); if (h in CONFIG.cenarios) state.scenario = h; };
 
-function montarAbas() {
-  $("abas").innerHTML = Object.entries(CONFIG.cenarios).map(([k, c]) =>
-    `<button class="aba" role="tab" data-c="${k}" aria-selected="${k === estado.cenario}">${tr(c.titulo)}<small>${tr(c.escala)}</small></button>`).join("");
-  $("abas").querySelectorAll(".aba").forEach((b) => b.onclick = () => {
-    estado.cenario = b.dataset.c; estado.ajustes = {}; history.replaceState(null, "", "#" + b.dataset.c);
-    montarAbas(); montarCampos(); calcular();
+function buildTabs() {
+  $("tabs").innerHTML = Object.entries(CONFIG.cenarios).map(([k, c]) =>
+    `<button class="tab" role="tab" data-c="${k}" aria-selected="${k === state.scenario}">${tr(c.titulo)}<small>${tr(c.escala)}</small></button>`).join("");
+  $("tabs").querySelectorAll(".tab").forEach((b) => b.onclick = () => {
+    state.scenario = b.dataset.c; state.overrides = {}; history.replaceState(null, "", "#" + b.dataset.c);
+    buildTabs(); buildFields(); compute();
   });
 }
 
-function montarCampos() {
-  const cen = CONFIG.cenarios[estado.cenario];
-  $("contexto").textContent = tr(cen.contexto);
-  $("rot-compromisso").style.display = temPlano(cen) ? "" : "none";
-  const grupos = {};
-  for (const [k, p] of Object.entries(cen.parametros)) (grupos[p.grupo] ||= []).push([k, p]);
-  $("campos").innerHTML = Object.entries(grupos).map(([g, itens]) => `<fieldset><legend>${tr(g)}</legend>` +
-    itens.map(([k, p]) => `<label class="campo${k in estado.ajustes ? " mudou" : ""}" data-k="${k}"><span data-alterado="${t("campo.alterado")}">${tr(p.rotulo)}<em>${tr(p.unidade)}</em></span>
-      <input type="number" min="0" step="any" value="${estado.ajustes[k] ?? p.valor}" data-k="${k}"></label>`).join("") +
+function buildFields() {
+  const scen = CONFIG.cenarios[state.scenario];
+  $("context").textContent = tr(scen.contexto);
+  $("commitment-label").style.display = hasPlan(scen) ? "" : "none";
+  const groups = {};
+  for (const [k, p] of Object.entries(scen.parametros)) (groups[p.grupo] ||= []).push([k, p]);
+  $("fields").innerHTML = Object.entries(groups).map(([g, items]) => `<fieldset><legend>${tr(g)}</legend>` +
+    items.map(([k, p]) => `<label class="field${k in state.overrides ? " changed" : ""}" data-k="${k}"><span data-changed="${t("campo.alterado")}">${tr(p.rotulo)}<em>${tr(p.unidade)}</em></span>
+      <input type="number" min="0" step="any" value="${state.overrides[k] ?? p.valor}" data-k="${k}"></label>`).join("") +
     `</fieldset>`).join("");
-  $("campos").querySelectorAll("input").forEach((inp) => inp.oninput = () => {
+  $("fields").querySelectorAll("input").forEach((inp) => inp.oninput = () => {
     const v = parseFloat(inp.value);
-    const padrao = cen.parametros[inp.dataset.k].valor;
-    if (Number.isFinite(v) && v >= 0 && v !== padrao) estado.ajustes[inp.dataset.k] = v;
-    else delete estado.ajustes[inp.dataset.k];
-    inp.closest(".campo").classList.toggle("mudou", inp.dataset.k in estado.ajustes);
-    calcular();
+    const dflt = scen.parametros[inp.dataset.k].valor;
+    if (Number.isFinite(v) && v >= 0 && v !== dflt) state.overrides[inp.dataset.k] = v;
+    else delete state.overrides[inp.dataset.k];
+    inp.closest(".field").classList.toggle("changed", inp.dataset.k in state.overrides);
+    compute();
   });
-  $("opcoes").innerHTML = Object.entries(cen.opcoes || {}).map(([k, o]) => `<label>${tr(o.rotulo)}<select data-o="${k}">` +
-    Object.entries(o.escolhas).map(([v, r]) => `<option value="${v}" ${(estado.ajustes[k] ?? o.valor) === v ? "selected" : ""}>${tr(r)}</option>`).join("") +
+  $("options").innerHTML = Object.entries(scen.opcoes || {}).map(([k, o]) => `<label>${tr(o.rotulo)}<select data-o="${k}">` +
+    Object.entries(o.escolhas).map(([v, r]) => `<option value="${v}" ${(state.overrides[k] ?? o.valor) === v ? "selected" : ""}>${tr(r)}</option>`).join("") +
     `</select></label>`).join("");
-  $("opcoes").querySelectorAll("select").forEach((s) => s.onchange = () => {
-    if (s.value === cen.opcoes[s.dataset.o].valor) delete estado.ajustes[s.dataset.o]; else estado.ajustes[s.dataset.o] = s.value;
-    calcular();
+  $("options").querySelectorAll("select").forEach((s) => s.onchange = () => {
+    if (s.value === scen.opcoes[s.dataset.o].valor) delete state.overrides[s.dataset.o]; else state.overrides[s.dataset.o] = s.value;
+    compute();
   });
 }
 
-function calcular() {
-  const cen = CONFIG.cenarios[estado.cenario];
-  const r = Custo.orcar(cen, PRECOS, estado.regiao, estado.compromisso, estado.ajustes);
-  const faltam = r.linhas.filter((l) => !l.disponivel);
-  $("aviso").innerHTML = faltam.length ? `<div class="aviso">${t("aviso.semPreco", { regiao: tr(PRECOS.regioes[estado.regiao]), itens: faltam.map((l) => tr(l.item)).join("; ") })}</div>` : "";
-  const parcial = r.linhas.filter((l) => l.disponivel).reduce((s, l) => s + l.custo, 0);
-  const total = r.disponivel ? r.total : parcial;
-  $("t-mes").textContent = usd(total) + (r.disponivel ? "" : "*");
-  $("t-brl").textContent = brl(total * estado.cambio);
-  $("t-ano").textContent = usd(total * 12);
-  $("t-ano-brl").textContent = brl(total * 12 * estado.cambio);
-  const u = cen.unidade_negocio;
-  const qtdUnid = r.valores[u.param] * (u.fator ?? 1);
-  $("u-rot").textContent = t("numero.porUnidade", { unidade: tr(u.rotulo) });
-  const porUnid = total / qtdUnid;
-  $("t-unit").textContent = usd(porUnid, porUnid < 0.1 ? 4 : 2);
-  $("u-det").textContent = t("numero.porMes", { n: num(qtdUnid) });
-  const ordenadas = [...r.linhas].sort((a, b) => (b.custo || 0) - (a.custo || 0));
-  $("t-maior").textContent = pct(ordenadas[0].custo, total);
-  $("t-maior-nome").textContent = tr(ordenadas[0].item);
+function compute() {
+  const scen = CONFIG.cenarios[state.scenario];
+  const r = Cost.estimate(scen, PRICES, state.region, state.commitment, state.overrides);
+  const missing = r.lines.filter((l) => !l.available);
+  $("warning").innerHTML = missing.length ? `<div class="warning">${t("aviso.semPreco", { regiao: tr(PRICES.regioes[state.region]), itens: missing.map((l) => tr(l.item)).join("; ") })}</div>` : "";
+  const partial = r.lines.filter((l) => l.available).reduce((s, l) => s + l.cost, 0);
+  const total = r.available ? r.total : partial;
+  $("t-month").textContent = usd(total) + (r.available ? "" : "*");
+  $("t-brl").textContent = brl(total * state.fx);
+  $("t-year").textContent = usd(total * 12);
+  $("t-year-brl").textContent = brl(total * 12 * state.fx);
+  const u = scen.unidade_negocio;
+  const unitQty = r.values[u.param] * (u.fator ?? 1);
+  $("u-label").textContent = t("numero.porUnidade", { unidade: tr(u.rotulo) });
+  const perUnit = total / unitQty;
+  $("t-unit").textContent = usd(perUnit, perUnit < 0.1 ? 4 : 2);
+  $("u-detail").textContent = t("numero.porMes", { n: num(unitQty) });
+  const sorted = [...r.lines].sort((a, b) => (b.cost || 0) - (a.cost || 0));
+  $("t-top").textContent = pct(sorted[0].cost, total);
+  $("t-top-name").textContent = tr(sorted[0].item);
 
-  const camadas = CONFIG.camadas.map((c) => [c, r.linhas.filter((l) => l.camada === c && l.disponivel).reduce((s, l) => s + l.custo, 0)]).filter(([, v]) => v > 0);
-  $("barra").setAttribute("aria-label", camadas.map(([c, v]) => `${tr(c)} ${pct(v, total)}`).join(", "));
-  $("barra").innerHTML = camadas.map(([c, v]) => `<div style="flex:${v};background:${CORES[c]}" data-c="${c}" data-v="${v}"></div>`).join("");
-  $("legenda").innerHTML = camadas.map(([c, v]) => `<span><i style="background:${CORES[c]}"></i>${tr(c)} <b>${pct(v, total)}</b></span>`).join("");
-  $("barra").querySelectorAll("div").forEach((d) => {
+  const layers = CONFIG.camadas.map((c) => [c, r.lines.filter((l) => l.layer === c && l.available).reduce((s, l) => s + l.cost, 0)]).filter(([, v]) => v > 0);
+  $("bar").setAttribute("aria-label", layers.map(([c, v]) => `${tr(c)} ${pct(v, total)}`).join(", "));
+  $("bar").innerHTML = layers.map(([c, v]) => `<div style="flex:${v};background:${COLORS[c]}" data-c="${c}" data-v="${v}"></div>`).join("");
+  $("legend").innerHTML = layers.map(([c, v]) => `<span><i style="background:${COLORS[c]}"></i>${tr(c)} <b>${pct(v, total)}</b></span>`).join("");
+  $("bar").querySelectorAll("div").forEach((d) => {
     d.onmousemove = (e) => {
-      const dica = $("dica");
-      dica.innerHTML = `<b>${tr(d.dataset.c)}</b><br>${t("dica.valor", { valor: usd(+d.dataset.v), pct: i18n.numero(100 * d.dataset.v / total, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })}`;
-      dica.style.display = "block"; dica.style.left = (e.clientX + 12) + "px"; dica.style.top = (e.clientY + 12) + "px";
+      const tip = $("tooltip");
+      tip.innerHTML = `<b>${tr(d.dataset.c)}</b><br>${t("dica.valor", { valor: usd(+d.dataset.v), pct: i18n.number(100 * d.dataset.v / total, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })}`;
+      tip.style.display = "block"; tip.style.left = (e.clientX + 12) + "px"; tip.style.top = (e.clientY + 12) + "px";
     };
-    d.onmouseleave = () => $("dica").style.display = "none";
+    d.onmouseleave = () => $("tooltip").style.display = "none";
   });
 
-  const outras = Object.keys(PRECOS.regioes).filter((x) => x !== estado.regiao).map((reg) => {
-    const o = Custo.orcar(cen, PRECOS, reg, estado.compromisso, estado.ajustes);
-    if (!o.disponivel) return t("comparacao.indisponivel", { regiao: tr(PRECOS.regioes[reg]) });
-    const dif = 100 * (o.total / total - 1);
-    return t("comparacao.total", { regiao: tr(PRECOS.regioes[reg]), valor: usd(o.total), dif: (dif >= 0 ? "+" : "") + dif.toFixed(0) });
+  const others = Object.keys(PRICES.regioes).filter((x) => x !== state.region).map((reg) => {
+    const o = Cost.estimate(scen, PRICES, reg, state.commitment, state.overrides);
+    if (!o.available) return t("comparacao.indisponivel", { regiao: tr(PRICES.regioes[reg]) });
+    const diff = 100 * (o.total / total - 1);
+    return t("comparacao.total", { regiao: tr(PRICES.regioes[reg]), valor: usd(o.total), dif: (diff >= 0 ? "+" : "") + diff.toFixed(0) });
   });
-  $("comparacao").innerHTML = outras.join(" ");
+  $("comparison").innerHTML = others.join(" ");
 
-  $("linhas").innerHTML = ordenadas.map((l) => `<tr>
-    <td><span class="peso" style="width:${l.disponivel ? Math.max(2, 60 * l.custo / ordenadas[0].custo) : 0}px;background:${CORES[l.camada]}"></span>${tr(l.item)}<div class="srv">${l.servico}${l.sku ? " · SKU " + l.sku : ""}</div></td>
-    <td class="n">${num(l.quantidade)} <span class="srv">${unidade(l.unidade)}</span></td>
-    <td class="n">${l.disponivel ? precoUnit(l.custo / l.quantidade) : ""}</td>
-    <td class="n ${l.disponivel ? "" : "fora"}">${l.disponivel ? usd(l.custo, l.custo < 10 ? 2 : 0) : t("tabela.foraDaRegiao")}</td></tr>`).join("");
+  $("lines").innerHTML = sorted.map((l) => `<tr>
+    <td><span class="weight" style="width:${l.available ? Math.max(2, 60 * l.cost / sorted[0].cost) : 0}px;background:${COLORS[l.layer]}"></span>${tr(l.item)}<div class="svc">${l.service}${l.sku ? " · SKU " + l.sku : ""}</div></td>
+    <td class="n">${num(l.quantity)} <span class="svc">${unit(l.unit)}</span></td>
+    <td class="n">${l.available ? unitPrice(l.cost / l.quantity) : ""}</td>
+    <td class="n ${l.available ? "" : "out"}">${l.available ? usd(l.cost, l.cost < 10 ? 2 : 0) : t("tabela.foraDaRegiao")}</td></tr>`).join("");
 }
 
-function preencherFixos() {
-  $("data-precos").textContent = data(Object.values(PRECOS.publicacao).sort().pop());
-  $("regiao").innerHTML = Object.entries(PRECOS.regioes).map(([k, n]) => `<option value="${k}">${tr(n)} (${k})</option>`).join("");
-  $("regiao").value = estado.regiao;
-  if (PRECOS.cambio) $("fonte-cambio").textContent = `${tr(PRECOS.cambio.fonte)}, ${data(PRECOS.cambio.data)}`;
+function fillStatic() {
+  $("prices-date").textContent = date(Object.values(PRICES.publicacao).sort().pop());
+  $("region").innerHTML = Object.entries(PRICES.regioes).map(([k, n]) => `<option value="${k}">${tr(n)} (${k})</option>`).join("");
+  $("region").value = state.region;
+  if (PRICES.cambio) $("fx-source").textContent = `${tr(PRICES.cambio.fonte)}, ${date(PRICES.cambio.data)}`;
 }
-preencherFixos();
-$("cambio").value = estado.cambio.toFixed(2);
-$("regiao").onchange = (e) => { estado.regiao = e.target.value; calcular(); };
-$("compromisso").onchange = (e) => { estado.compromisso = e.target.value; calcular(); };
-$("cambio").oninput = (e) => { const v = parseFloat(e.target.value); if (v > 0) { estado.cambio = v; calcular(); } };
-$("restaurar").onclick = () => { estado.ajustes = {}; montarCampos(); calcular(); };
-window.onhashchange = () => { deHash(); estado.ajustes = {}; montarAbas(); montarCampos(); calcular(); };
-i18n.aoMudar(() => { preencherFixos(); montarAbas(); montarCampos(); calcular(); });
-deHash(); montarAbas(); montarCampos(); calcular();
+fillStatic();
+$("fx-rate").value = state.fx.toFixed(2);
+$("region").onchange = (e) => { state.region = e.target.value; compute(); };
+$("commitment").onchange = (e) => { state.commitment = e.target.value; compute(); };
+$("fx-rate").oninput = (e) => { const v = parseFloat(e.target.value); if (v > 0) { state.fx = v; compute(); } };
+$("reset").onclick = () => { state.overrides = {}; buildFields(); compute(); };
+window.onhashchange = () => { fromHash(); state.overrides = {}; buildTabs(); buildFields(); compute(); };
+i18n.onChange(() => { fillStatic(); buildTabs(); buildFields(); compute(); });
+fromHash(); buildTabs(); buildFields(); compute();
 </script>
 </body>
 </html>

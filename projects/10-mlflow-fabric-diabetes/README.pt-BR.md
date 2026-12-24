@@ -1,10 +1,12 @@
 # Projeto 10: pipeline de ML com MLflow no Microsoft Fabric
 
+[English](README.md) · **Português**
+
 No curso, o pipeline todo fica num notebook do Fabric. Ele lê um parquet público do Azure Open Datasets e prevê a progressão do diabetes um ano depois da consulta, a partir de idade, sexo, IMC, pressão e seis exames de sangue. Em seguida treina uma regressão linear e uma árvore de decisão de profundidade 5, registra as duas como runs de um experimento MLflow, compara o R² de treino e de teste, escolhe a melhor e faz o deploy. A lição da aula é o overfitting: a árvore vai bem no treino e mal no teste.
 
-Rodei o mesmo fluxo na máquina, com um MLflow local (banco SQLite e registro de modelos). O código para o Fabric está em [`fabric/projeto10_fabric.py`](fabric/projeto10_fabric.py) e **não foi executado**, porque não tenho conta no Fabric.
+Rodei o mesmo fluxo na máquina, com um MLflow local (banco SQLite e registro de modelos). O código para o Fabric está em [`fabric/project10_fabric.py`](fabric/project10_fabric.py) e **não foi executado**, porque não tenho conta no Fabric.
 
-![R² de teste em 500 divisões diferentes](figuras/r2-por-divisao.png)
+![R² de teste em 500 divisões diferentes](figures/r2-by-split.png)
 
 ## O que saiu
 
@@ -16,7 +18,7 @@ Rodei o mesmo fluxo na máquina, com um MLflow local (banco SQLite e registro de
 - **Com o MLflow atual, o `log_model` do curso quebra na árvore.** A partir do 3.14, fora do Databricks, o MLflow grava o scikit-learn no formato skops, que recusa o objeto `Tree` da árvore se ele não for declarado confiável. Conferi nos pacotes: até o 3.13 o padrão era cloudpickle. A run da árvore fica como FAILED, mas com as métricas já gravadas. No Fabric vale a versão do MLflow que vem no runtime, e eu não conferi qual é.
 - **Pela documentação, o modelo do jeito que o curso salva não entra no PREDICT.** O PREDICT, deploy em lote do Fabric, exige modelo MLflow com assinatura, e o `log_model` do curso não grava nenhuma. O autolog que o Fabric liga sozinho usa `exclusive=True`, que não grava nada em runs abertas com `mlflow.start_run()`. Testei a mesma chamada aqui: as runs saem só com o parâmetro `estimator` e as duas métricas.
 
-![Treino e teste da árvore por profundidade](figuras/curva-profundidade.png)
+![Treino e teste da árvore por profundidade](figures/depth-curve.png)
 
 ## O que mudou em relação ao material
 
@@ -26,7 +28,7 @@ O fluxo é o mesmo: parquet, divisão 70/30 com semente 0, dois modelos, experim
 - `log_model` com `signature` e `input_example`, e o tipo `Tree` declarado confiável quando o MLflow tem o parâmetro `skops_trusted_types`;
 - `random_state=0` na árvore;
 - RMSE e os hiperparâmetros de cada modelo também vão para o MLflow;
-- o gráfico do curso desenha as barras de treino e teste na mesma posição, uma sobre a outra; aqui ficam lado a lado ([`figuras/treino-teste-curso.png`](figuras/treino-teste-curso.png));
+- o gráfico do curso desenha as barras de treino e teste na mesma posição, uma sobre a outra; aqui ficam lado a lado ([`figures/course-train-test.png`](figures/course-train-test.png));
 - no Fabric, `mlflow.autolog(disable=True)` no início, a escolha do melhor modelo feita por código, o registro com `mlflow.register_model` e o deploy com `MLFlowTransformer` gravando as previsões numa tabela Delta.
 
 O deploy local é o equivalente em lote: carregar `models:/diabetes-progressao/<versão>` do registro e pontuar uma tabela. O teste confere que o modelo carregado do registro devolve as mesmas previsões do modelo treinado em memória.
@@ -37,9 +39,9 @@ O deploy local é o equivalente em lote: carregar `models:/diabetes-progressao/<
 |---|---|
 | [`mlflow-diabetes.ipynb`](mlflow-diabetes.ipynb) | o projeto executado: dados, fluxo do curso no MLflow, as checagens, registro e deploy |
 | [`pipeline_mlflow_diabetes.py`](pipeline_mlflow_diabetes.py) | download com SHA-256, divisão, treino com MLflow, escolha, registro, pontuação e as contas das divisões repetidas e da curva de profundidade |
-| [`fabric/projeto10_fabric.py`](fabric/projeto10_fabric.py) | o notebook para o Fabric, com Spark, MLflow do workspace e PREDICT (não executado) |
+| [`fabric/project10_fabric.py`](fabric/project10_fabric.py) | o notebook para o Fabric, com Spark, MLflow do workspace e PREDICT (não executado) |
 | [`test_pipeline_mlflow_diabetes.py`](test_pipeline_mlflow_diabetes.py) | 11 testes: parquet igual ao do manifest e ao do scikit-learn, números da divisão do curso, árvore sem semente, divisões repetidas, curva de profundidade e o pipeline do MLflow de ponta a ponta num tracking temporário |
-| `dados/diabetes.parquet` | o arquivo do Azure Open Datasets, versionado por ter 13,5 KB |
+| `data/diabetes.parquet` | o arquivo do Azure Open Datasets, versionado por ter 13,5 KB |
 
 ## Como rodar
 
@@ -48,10 +50,10 @@ python -m pytest
 jupyter lab mlflow-diabetes.ipynb
 ```
 
-O notebook recria a cada execução um MLflow local em `<pasta temporária>/mlflow-projeto10`, com o banco SQLite e os artefatos. Fica fora do repositório porque, no Windows, o caminho da pasta somado ao que o MLflow cria por baixo passou do limite de 260 caracteres. Para ver o experimento e o registro na interface do MLflow:
+O notebook recria a cada execução um MLflow local em `<pasta temporária>/mlflow-project10`, com o banco SQLite e os artefatos. Fica fora do repositório porque, no Windows, o caminho da pasta somado ao que o MLflow cria por baixo passou do limite de 260 caracteres. Para ver o experimento e o registro na interface do MLflow:
 
 ```
-mlflow ui --backend-store-uri sqlite:///<pasta temporária>/mlflow-projeto10/mlflow.db
+mlflow ui --backend-store-uri sqlite:///<pasta temporária>/mlflow-project10/mlflow.db
 ```
 
 ## Limites

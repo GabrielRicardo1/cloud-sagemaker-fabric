@@ -1,14 +1,14 @@
-"""Pipeline bronze, silver e gold dos terremotos do USGS, local, em Delta Lake.
+"""Bronze, silver and gold pipeline for the USGS earthquakes, local, on Delta Lake.
 
-Duas versões lado a lado:
+Two versions side by side:
 
-- `rodar_curso`: o que os três notebooks do curso fazem, trocando o Spark do
-  Fabric por pandas e o metastore do Lakehouse por tabelas Delta numa pasta.
-- `rodar`: a minha, incremental pela data de atualização, com bronze só de
-  acréscimo, MERGE na silver e gold recalculada.
+- `run_course`: what the three course notebooks do, swapping Fabric's Spark
+  for pandas and the Lakehouse metastore for Delta tables in a folder.
+- `run`: mine, incremental by update time, with an append-only bronze,
+  a MERGE into the silver and a recomputed gold.
 
-`raiz` faz o papel do Lakehouse: `raiz/Files` para arquivos e `raiz/Tables`
-para as tabelas Delta, como no OneLake.
+`root` plays the Lakehouse: `root/Files` for files and `root/Tables` for the
+Delta tables, as in OneLake.
 """
 import json
 from datetime import datetime, timedelta, timezone
@@ -21,12 +21,12 @@ import requests
 from deltalake import DeltaTable, write_deltalake
 
 URL = "https://earthquake.usgs.gov/fdsnws/event/1/query"
-LIMITE_API = 20000
-# volta na marca d'água para pegar o que a API indexa com atraso; o MERGE torna a repetição inofensiva
-MARGEM = timedelta(hours=1)
-ARQUIVO_CURSO = "dsa_dados_terremotos.json"
+API_LIMIT = 20000
+# step back from the watermark to catch what the API indexes late; the MERGE makes the overlap harmless
+MARGIN = timedelta(hours=1)
+COURSE_FILE = "dsa_dados_terremotos.json"
 
-SCHEMA_SILVER = pa.schema([
+SILVER_SCHEMA = pa.schema([
     ("id", pa.string()),
     ("longitude", pa.float64()),
     ("latitude", pa.float64()),
@@ -49,73 +49,73 @@ def iso(t):
     return t.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
 
 
-def tabela(raiz, nome):
-    return Path(raiz) / "Tables" / nome
+def table_path(root, name):
+    return Path(root) / "Tables" / name
 
 
-def ler(raiz, nome, versao=None):
-    caminho = tabela(raiz, nome)
-    if not DeltaTable.is_deltatable(str(caminho)):
+def read_table(root, name, version=None):
+    path = table_path(root, name)
+    if not DeltaTable.is_deltatable(str(path)):
         return None
-    dt = DeltaTable(str(caminho))
-    if versao is not None:
-        dt.load_as_version(versao)
+    dt = DeltaTable(str(path))
+    if version is not None:
+        dt.load_as_version(version)
     return dt.to_pyarrow_table().to_pandas()
 
 
 # ---------------------------------------------------------------- API
 
-class ErroApi(RuntimeError):
+class ApiError(RuntimeError):
     pass
 
 
-def consultar(params, get=requests.get):
-    """GET no /query. Se a janela passa do limite de 20 mil eventos, divide ao meio."""
+def query_api(params, get=requests.get):
+    """GET on /query. If the window goes over the 20 thousand event limit, splits it in half."""
     r = get(URL, params={"format": "geojson", **params}, timeout=300)
     if r.status_code == 400 and "exceeds search limit" in r.text and "endtime" in params:
-        ini = datetime.fromisoformat(params["starttime"]).replace(tzinfo=timezone.utc)
-        fim = datetime.fromisoformat(params["endtime"]).replace(tzinfo=timezone.utc)
-        if fim - ini < timedelta(minutes=2):
-            raise ErroApi(r.text)
-        meio = ini + (fim - ini) / 2
-        a = consultar({**params, "endtime": iso(meio)}, get)
-        b = consultar({**params, "starttime": iso(meio)}, get)
-        # o limite de uma janela é inclusivo nos dois lados
-        vistos = {(f["id"], f["properties"]["updated"]) for f in a["features"]}
-        extra = [f for f in b["features"] if (f["id"], f["properties"]["updated"]) not in vistos]
+        start = datetime.fromisoformat(params["starttime"]).replace(tzinfo=timezone.utc)
+        end = datetime.fromisoformat(params["endtime"]).replace(tzinfo=timezone.utc)
+        if end - start < timedelta(minutes=2):
+            raise ApiError(r.text)
+        middle = start + (end - start) / 2
+        a = query_api({**params, "endtime": iso(middle)}, get)
+        b = query_api({**params, "starttime": iso(middle)}, get)
+        # a window's bounds are inclusive on both sides
+        seen = {(f["id"], f["properties"]["updated"]) for f in a["features"]}
+        extra = [f for f in b["features"] if (f["id"], f["properties"]["updated"]) not in seen]
         return {"metadata": {**b["metadata"], "count": len(a["features"]) + len(extra)},
                 "features": a["features"] + extra}
     if r.status_code != 200:
-        raise ErroApi(f"{r.status_code}: {r.text[:300]}")
+        raise ApiError(f"{r.status_code}: {r.text[:300]}")
     return r.json()
 
 
-# ---------------------------------------------------------------- achatar
+# ---------------------------------------------------------------- flatten
 
-def achatar(features):
-    """Uma linha por evento com os campos que a silver guarda.
+def flatten(features):
+    """One row per event with the fields the silver keeps.
 
-    A terceira coordenada do GeoJSON do USGS é a profundidade em km (positiva para
-    baixo), não a elevação. Eventos apagados podem vir sem id; esses são descartados.
-    Com includedeleted também vêm ids que perderam a origem numa fusão de redes:
-    sem hora, sem status e em (0, 0). Entram como apagados.
+    The third coordinate of the USGS GeoJSON is depth in km (positive downward),
+    not elevation. Deleted events may come without an id; those are dropped.
+    With includedeleted there are also ids that lost their origin in a network
+    merge: no time, no status and at (0, 0). They go in as deleted.
     """
-    linhas = []
+    rows = []
     for f in features:
         if not f.get("id"):
             continue
         p = f["properties"]
         c = (f.get("geometry") or {}).get("coordinates") or [None, None, None]
-        sem_origem = p.get("time") is None
-        linhas.append({
+        no_origin = p.get("time") is None
+        rows.append({
             "id": f["id"], "longitude": c[0], "latitude": c[1], "depth_km": c[2],
             "title": p.get("title"), "place_description": p.get("place"),
             "sig": p.get("sig"), "mag": p.get("mag"), "magType": p.get("magType"),
-            "event_type": p.get("type"), "status": "deleted" if sem_origem else p.get("status"),
+            "event_type": p.get("type"), "status": "deleted" if no_origin else p.get("status"),
             "net": p.get("net"),
             "ids": p.get("ids"), "time": p.get("time"), "updated": p.get("updated"),
         })
-    df = pd.DataFrame(linhas, columns=SCHEMA_SILVER.names)
+    df = pd.DataFrame(rows, columns=SILVER_SCHEMA.names)
     for c in ("time", "updated"):
         df[c] = pd.to_datetime(df[c], unit="ms", utc=True).astype("datetime64[us, UTC]")
     df["sig"] = df["sig"].astype("Int64")
@@ -124,35 +124,36 @@ def achatar(features):
     return df
 
 
-def para_arrow(df, schema=SCHEMA_SILVER):
+def to_arrow(df, schema=SILVER_SCHEMA):
     return pa.Table.from_pandas(df[schema.names], schema=schema, preserve_index=False)
 
 
-def classe_sig(sig):
-    """Faixas do notebook gold do curso."""
+def sig_class(sig):
+    """Bands from the course gold notebook."""
     return np.select([sig < 100, sig < 500], ["Low", "Moderate"], "High")
 
 
-# ---------------------------------------------------------------- curso
+# ---------------------------------------------------------------- course
 
-def rodar_curso(raiz, inicio, fim, get=requests.get):
-    """Os três notebooks do curso, na ordem do pipeline do Data Factory.
+def run_course(root, start, end, get=requests.get):
+    """The three course notebooks, in the order of the Data Factory pipeline.
 
-    Bronze: sobrescreve um arquivo só; se a API falha, imprime e segue.
-    Silver: lê esse arquivo e acrescenta na tabela (mode append).
-    Gold: lê a silver com time > inicio, classifica e sobrescreve.
+    Bronze: overwrites a single file; if the API fails, prints and moves on.
+    Silver: reads that file and appends to the table (mode append).
+    Gold: reads the silver with time > start, classifies and overwrites.
     """
-    raiz = Path(raiz)
-    arquivos = raiz / "Files"
-    arquivos.mkdir(parents=True, exist_ok=True)
+    root = Path(root)
+    files = root / "Files"
+    files.mkdir(parents=True, exist_ok=True)
 
-    r = get(URL, params={"format": "geojson", "starttime": inicio, "endtime": fim}, timeout=300)
+    r = get(URL, params={"format": "geojson", "starttime": start, "endtime": end}, timeout=300)
     if r.status_code == 200:
-        (arquivos / ARQUIVO_CURSO).write_text(json.dumps(r.json()["features"]), encoding="utf-8")
+        (files / COURSE_FILE).write_text(json.dumps(r.json()["features"]), encoding="utf-8")
     else:
+        # the course notebook's own message, kept verbatim
         print("Falha ao buscar dados. Código de status:", r.status_code)
 
-    features = json.loads((arquivos / ARQUIVO_CURSO).read_text(encoding="utf-8"))
+    features = json.loads((files / COURSE_FILE).read_text(encoding="utf-8"))
     df = pd.DataFrame({
         "id": [f["id"] for f in features],
         "longitude": [f["geometry"]["coordinates"][0] for f in features],
@@ -170,99 +171,99 @@ def rodar_curso(raiz, inicio, fim, get=requests.get):
         df[c] = pd.to_datetime(df[c], unit="ms", utc=True).astype("datetime64[us, UTC]")
     for c in ("longitude", "latitude", "elevation", "mag"):
         df[c] = df[c].astype("float64")
-    write_deltalake(tabela(raiz, "dsa_terremotos_silver"), df, mode="append")
+    write_deltalake(table_path(root, "dsa_terremotos_silver"), df, mode="append")
 
-    silver = ler(raiz, "dsa_terremotos_silver")
-    corte = pd.Timestamp(inicio, tz="UTC")
-    gold = silver[silver["time"] > corte].copy()
-    gold["sig_class"] = classe_sig(gold["sig"])
-    write_deltalake(tabela(raiz, "dsa_terremotos_gold"), gold, mode="overwrite", schema_mode="overwrite")
+    silver = read_table(root, "dsa_terremotos_silver")
+    cutoff = pd.Timestamp(start, tz="UTC")
+    gold = silver[silver["time"] > cutoff].copy()
+    gold["sig_class"] = sig_class(gold["sig"])
+    write_deltalake(table_path(root, "dsa_terremotos_gold"), gold, mode="overwrite", schema_mode="overwrite")
     return r.status_code
 
 
-# ---------------------------------------------------------------- minha versão
+# ---------------------------------------------------------------- my version
 
-def marca_dagua(raiz):
-    """Maior `updated` já gravado na silver, ou None na primeira rodada."""
-    silver = ler(raiz, "terremotos_silver")
+def watermark(root):
+    """Largest `updated` already written to the silver, or None on the first run."""
+    silver = read_table(root, "terremotos_silver")
     if silver is None or silver.empty:
         return None
     return silver["updated"].max().to_pydatetime()
 
 
-def pedido_incremental(marca, agora, inicio_carga):
-    """Parâmetros da próxima consulta.
+def incremental_request(mark, now, load_start):
+    """Parameters of the next query.
 
-    Na primeira rodada, carga da janela pedida. Depois, tudo que mudou desde a
-    marca d'água, de qualquer data de origem (starttime antigo; o padrão da API
-    seria só os últimos 30 dias), com os eventos apagados.
+    On the first run, load the requested window. After that, everything that
+    changed since the watermark, from any origin date (old starttime; the API
+    default would be only the last 30 days), including deleted events.
     """
-    if marca is None:
-        return {"starttime": iso(inicio_carga), "endtime": iso(agora), "includedeleted": "true"}
-    return {"updatedafter": iso(marca - MARGEM), "starttime": "1900-01-01",
-            "endtime": iso(agora), "includedeleted": "true"}
+    if mark is None:
+        return {"starttime": iso(load_start), "endtime": iso(now), "includedeleted": "true"}
+    return {"updatedafter": iso(mark - MARGIN), "starttime": "1900-01-01",
+            "endtime": iso(now), "includedeleted": "true"}
 
 
-def gravar_bronze(raiz, resposta, agora, params):
-    """Cada rodada vira um arquivo novo; nada é sobrescrito."""
-    pasta = Path(raiz) / "Files" / "bronze" / "terremotos" / f"dia={agora:%Y-%m-%d}"
-    pasta.mkdir(parents=True, exist_ok=True)
-    arquivo = pasta / f"rodada_{agora:%Y%m%dT%H%M%S}.json"
-    arquivo.write_text(json.dumps({"pedido": params, **resposta}), encoding="utf-8")
-    return arquivo
+def write_bronze(root, response, now, params):
+    """Each run becomes a new file; nothing is overwritten."""
+    folder = Path(root) / "Files" / "bronze" / "terremotos" / f"dia={now:%Y-%m-%d}"
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"rodada_{now:%Y%m%dT%H%M%S}.json"
+    path.write_text(json.dumps({"pedido": params, **response}), encoding="utf-8")
+    return path
 
 
-def mesclar_silver(raiz, df):
-    """MERGE pelo id: insere o novo, troca só se a versão que chegou é mais recente."""
-    caminho = tabela(raiz, "terremotos_silver")
-    # a mesma resposta pode trazer o evento duas vezes (janelas divididas); fica a última versão
+def merge_silver(root, df):
+    """MERGE on id: inserts the new, replaces only if the incoming version is more recent."""
+    path = table_path(root, "terremotos_silver")
+    # the same response can carry an event twice (split windows); keep the latest version
     df = df.sort_values("updated").drop_duplicates("id", keep="last")
-    fonte = para_arrow(df)
-    if not DeltaTable.is_deltatable(str(caminho)):
-        write_deltalake(caminho, fonte, mode="overwrite")
-        return {"inseridas": len(df), "atualizadas": 0}
-    m = (DeltaTable(str(caminho))
-         .merge(fonte, "t.id = s.id", source_alias="s", target_alias="t")
+    source = to_arrow(df)
+    if not DeltaTable.is_deltatable(str(path)):
+        write_deltalake(path, source, mode="overwrite")
+        return {"inserted": len(df), "updated": 0}
+    m = (DeltaTable(str(path))
+         .merge(source, "t.id = s.id", source_alias="s", target_alias="t")
          .when_matched_update_all(predicate="s.updated > t.updated")
          .when_not_matched_insert_all()
          .execute())
-    return {"inseridas": m["num_target_rows_inserted"], "atualizadas": m["num_target_rows_updated"]}
+    return {"inserted": m["num_target_rows_inserted"], "updated": m["num_target_rows_updated"]}
 
 
-def apelidos(silver):
-    """ids que viraram apelido de outro evento.
+def aliases(silver):
+    """ids that became an alias of another event.
 
-    Quando duas redes registram o mesmo tremor, o USGS junta as duas origens e um
-    dos ids passa a ser o preferido; o campo `ids` do evento lista todos. Um id
-    antigo guardado na silver que aparece no `ids` de outro evento é o mesmo tremor.
-    A versão antiga pode listar o id novo também, então só conta quem foi atualizado
-    depois. A mesma regra está no notebook gold do Fabric.
+    When two networks record the same quake, the USGS merges both origins and
+    one of the ids becomes the preferred one; the event's `ids` field lists all
+    of them. An old id stored in the silver that shows up in another event's
+    `ids` is the same quake. The old version may list the new id too, so only
+    events updated later count. The same rule is in the Fabric gold notebook.
     """
     s = silver[["id", "ids", "updated", "status"]]
-    donos = s[s["status"] != "deleted"].assign(
-        apelido=lambda d: d["ids"].fillna("").str.strip(",").str.split(",")).explode("apelido")
-    donos = donos[(donos["apelido"] != "") & (donos["apelido"] != donos["id"])]
-    j = donos.merge(s, left_on="apelido", right_on="id", suffixes=("_dono", ""))
-    return sorted(j.loc[j["updated_dono"] > j["updated"], "id"].unique())
+    owners = s[s["status"] != "deleted"].assign(
+        alias=lambda d: d["ids"].fillna("").str.strip(",").str.split(",")).explode("alias")
+    owners = owners[(owners["alias"] != "") & (owners["alias"] != owners["id"])]
+    j = owners.merge(s, left_on="alias", right_on="id", suffixes=("_owner", ""))
+    return sorted(j.loc[j["updated_owner"] > j["updated"], "id"].unique())
 
 
-def montar_gold(raiz):
-    """Gold recalculada da silver: sem apagados e sem apelidos, com a classe do curso."""
-    silver = ler(raiz, "terremotos_silver")
-    fora = set(apelidos(silver))
-    gold = silver[(silver["status"] != "deleted") & ~silver["id"].isin(fora)].copy()
-    gold["sig_class"] = classe_sig(gold["sig"].astype("float64"))
+def build_gold(root):
+    """Gold recomputed from the silver: no deleted events, no aliases, with the course class."""
+    silver = read_table(root, "terremotos_silver")
+    out = set(aliases(silver))
+    gold = silver[(silver["status"] != "deleted") & ~silver["id"].isin(out)].copy()
+    gold["sig_class"] = sig_class(gold["sig"].astype("float64"))
     gold = gold.drop(columns=["ids"]).sort_values("time").reset_index(drop=True)
-    write_deltalake(tabela(raiz, "terremotos_gold"), gold, mode="overwrite", schema_mode="overwrite")
+    write_deltalake(table_path(root, "terremotos_gold"), gold, mode="overwrite", schema_mode="overwrite")
     return gold
 
 
-def rodar(raiz, agora, inicio_carga=None, buscar=consultar):
-    """Uma execução do pipeline. Se a API falhar, a exceção sobe e nada é gravado."""
-    marca = marca_dagua(raiz)
-    params = pedido_incremental(marca, agora, inicio_carga or agora - timedelta(days=1))
-    resposta = buscar(params)
-    bronze = gravar_bronze(raiz, resposta, agora, params)
-    contagem = mesclar_silver(raiz, achatar(resposta["features"]))
-    gold = montar_gold(raiz)
-    return {"bronze": bronze.name, "recebidos": len(resposta["features"]), **contagem, "gold": len(gold)}
+def run(root, now, load_start=None, fetch=query_api):
+    """One pipeline run. If the API fails, the exception propagates and nothing is written."""
+    mark = watermark(root)
+    params = incremental_request(mark, now, load_start or now - timedelta(days=1))
+    response = fetch(params)
+    bronze = write_bronze(root, response, now, params)
+    counts = merge_silver(root, flatten(response["features"]))
+    gold = build_gold(root)
+    return {"bronze": bronze.name, "received": len(response["features"]), **counts, "gold": len(gold)}

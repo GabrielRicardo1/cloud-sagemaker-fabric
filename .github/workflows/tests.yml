@@ -1,4 +1,4 @@
-name: testes
+name: tests
 
 on:
   push:
@@ -23,29 +23,29 @@ jobs:
         env:
           MPLBACKEND: Agg
 
-  container-limpeza:
+  cleaning-container:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: projetos/03-limpeza-processing
+        working-directory: projects/03-cleaning-processing
     steps:
       - uses: actions/checkout@v4
-      - name: build da imagem do ambiente de trabalho
-        run: docker build -t limpeza-processing .
-      - name: AWS CLI dentro da imagem
-        run: docker run --rm limpeza-processing aws --version
-      - name: limpeza com as pastas do SageMaker Processing
+      - name: build the work environment image
+        run: docker build -t cleaning-processing .
+      - name: AWS CLI inside the image
+        run: docker run --rm cleaning-processing aws --version
+      - name: cleaning with the SageMaker Processing folders
         run: |
           J=$RUNNER_TEMP/job
           mkdir -p $J/input/dados $J/output
-          cp dados/dados_brutos.csv $J/input/dados/
-          docker run --rm -v $J:/opt/ml/processing limpeza-processing python limpa_dados.py
-          python3 -c "import json,sys; r=json.load(open(sys.argv[1])); assert r['linhas_saida'] == 100, r" $J/output/relatorio.json
-      - name: mesmo script em Python 3.9 e pandas 1.1.3, versões da imagem sklearn 1.2-1 da AWS
+          cp data/raw_data.csv $J/input/dados/
+          docker run --rm -v $J:/opt/ml/processing cleaning-processing python clean_data.py
+          python3 -c "import json,sys; r=json.load(open(sys.argv[1])); assert r['rows_out'] == 100, r" $J/output/report.json
+      - name: same script on Python 3.9 and pandas 1.1.3, the versions in the AWS sklearn 1.2-1 image
         run: |
           J=$RUNNER_TEMP/job39
           mkdir -p $J/input/dados $J/input/code $J/output
-          cp dados/dados_brutos.csv $J/input/dados/
-          cp limpa_dados.py $J/input/code/
-          docker run --rm -v $J:/opt/ml/processing python:3.9-slim sh -c "pip install -q --disable-pip-version-check pandas==1.1.3 numpy==1.24.1 && python3 /opt/ml/processing/input/code/limpa_dados.py"
-          diff $RUNNER_TEMP/job/output/dados_limpos.csv $J/output/dados_limpos.csv
+          cp data/raw_data.csv $J/input/dados/
+          cp clean_data.py $J/input/code/
+          docker run --rm -v $J:/opt/ml/processing python:3.9-slim sh -c "pip install -q --disable-pip-version-check pandas==1.1.3 numpy==1.24.1 && python3 /opt/ml/processing/input/code/clean_data.py"
+          diff $RUNNER_TEMP/job/output/cleaned_data.csv $J/output/cleaned_data.csv

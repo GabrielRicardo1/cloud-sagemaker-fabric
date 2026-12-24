@@ -1,6 +1,6 @@
-// Nomes que vêm da planilha (categorias, produtos, lojas e regiões) em inglês.
-window.I18N_DADOS = window.I18N_DADOS || {};
-window.I18N_DADOS['en'] = {
+// Names that come from the spreadsheet (categories, products, stores and regions) in English.
+window.I18N_DATA = window.I18N_DATA || {};
+window.I18N_DATA['en'] = {
   "Alimentos": "Food", "Brinquedos": "Toys", "Eletrônicos": "Electronics", "Móveis": "Furniture", "Roupas": "Clothing",
   "Arroz": "Rice", "Carne": "Meat", "Feijão": "Beans", "Frutas": "Fruit", "Leite": "Milk",
   "Boneca": "Doll", "Carrinho": "Toy car", "Jogo de Tabuleiro": "Board game", "Lego": "Lego", "Quebra-Cabeça": "Jigsaw puzzle",
