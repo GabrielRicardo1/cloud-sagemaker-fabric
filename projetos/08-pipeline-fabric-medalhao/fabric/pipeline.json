@@ -1,0 +1,48 @@
+{
+  "name": "pl_terremotos_medalhao",
+  "properties": {
+    "concurrency": 1,
+    "parameters": {
+      "inicio_carga": { "type": "string", "defaultValue": "" }
+    },
+    "activities": [
+      {
+        "name": "bronze",
+        "type": "TridentNotebook",
+        "dependsOn": [],
+        "policy": { "timeout": "0.00:20:00", "retry": 2, "retryIntervalInSeconds": 300 },
+        "typeProperties": {
+          "notebookId": "00000000-0000-0000-0000-000000000001",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "parameters": {
+            "agora": { "value": { "value": "@utcNow()", "type": "Expression" }, "type": "string" },
+            "inicio_carga": { "value": { "value": "@pipeline().parameters.inicio_carga", "type": "Expression" }, "type": "string" }
+          }
+        }
+      },
+      {
+        "name": "silver",
+        "type": "TridentNotebook",
+        "dependsOn": [ { "activity": "bronze", "dependencyConditions": [ "Succeeded" ] } ],
+        "policy": { "timeout": "0.00:20:00", "retry": 1, "retryIntervalInSeconds": 120 },
+        "typeProperties": {
+          "notebookId": "00000000-0000-0000-0000-000000000002",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "parameters": {
+            "arquivo_bronze": { "value": { "value": "@activity('bronze').output.result.exitValue", "type": "Expression" }, "type": "string" }
+          }
+        }
+      },
+      {
+        "name": "gold",
+        "type": "TridentNotebook",
+        "dependsOn": [ { "activity": "silver", "dependencyConditions": [ "Succeeded" ] } ],
+        "policy": { "timeout": "0.00:20:00", "retry": 1, "retryIntervalInSeconds": 120 },
+        "typeProperties": {
+          "notebookId": "00000000-0000-0000-0000-000000000003",
+          "workspaceId": "00000000-0000-0000-0000-000000000000"
+        }
+      }
+    ]
+  }
+}
