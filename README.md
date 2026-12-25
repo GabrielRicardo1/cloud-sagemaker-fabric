@@ -48,3 +48,5 @@ pip install -r requirements-cloud.txt   # only for the part that runs on AWS
 python -m pytest
 jupyter lab
 ```
+
+To reproduce the notebooks with the same package versions they were run with, install with `pip install -r requirements.txt -c constraints.txt`; the CI keeps using the latest versions.
