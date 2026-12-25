@@ -1,7 +1,7 @@
 """Builds calculator/index.html with the prices, the scenarios and cost.js embedded.
 
-The page is a single file that fetches nothing from the network: it opens
-straight from disk and works the same on GitHub Pages.
+The page fetches nothing from other sites, only the text dictionaries and the
+fonts next to it: it opens straight from disk and works the same on GitHub Pages.
 """
 import json
 from pathlib import Path

@@ -2,8 +2,11 @@
 window.I18N = window.I18N || {};
 window.I18N.en = {
   "meta.titulo": "AWS architecture cost calculator",
+  "meta.descricao": "Monthly cost calculator for three data and machine learning architectures on AWS, with list prices from the Price List API. Any assumption can be changed.",
   "titulo": "What the architecture costs on AWS",
   "idioma.grupo": "Language",
+  "topo.marca": "Gabriel Couto Ricardo's portfolio:",
+  "topo.curso": "Data science in the cloud with SageMaker and Fabric",
   "subtitulo": "Three data and machine learning scenarios, from an e-commerce dashboard to an LLM chatbot. Prices are the list prices from the AWS <a href=\"https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json\">Price List API</a>, published up to <span id=\"prices-date\"></span>. Change any assumption and the budget is recalculated.",
   "controle.regiao": "Region",
   "controle.compromisso": "SageMaker commitment",
@@ -21,6 +24,7 @@ window.I18N.en = {
   "tabela.quantidade": "Quantity",
   "tabela.preco": "Unit price",
   "tabela.custo": "USD per month",
+  "rodape.assinatura": "Gabriel Couto Ricardo · <a href=\"https://gabrielricardo1.github.io/\">Portfolio</a> · <a href=\"https://www.linkedin.com/in/gabrielcoutoricardo/\">LinkedIn</a> · <a href=\"https://github.com/GabrielRicardo1/cloud-sagemaker-fabric\">Code</a>",
   "rodape": "List prices, before taxes, without the free tier and without negotiated discounts. Savings Plan applied to SageMaker only, with no upfront payment, assuming a commitment sized to usage. Initial exchange rate: <span id=\"fx-source\"></span>; you can change it above. Code and assumptions: <a href=\"https://github.com/GabrielRicardo1/cloud-sagemaker-fabric/tree/main/projects/01-architecture-budget\">project 1 of the cloud-sagemaker-fabric repository</a>.",
   "valor.semPreco": "no price",
   "campo.alterado": "changed",

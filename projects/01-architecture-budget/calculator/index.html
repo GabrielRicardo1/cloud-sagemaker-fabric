@@ -4,57 +4,129 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n="meta.titulo">Calculadora de custo de arquitetura na AWS</title>
-<script>try{if(localStorage.getItem("lang")==="en"){document.documentElement.lang="en";document.documentElement.classList.add("i18n-pending");setTimeout(function(){document.documentElement.classList.remove("i18n-pending")},3000)}}catch(e){}</script>
+<meta name="description" data-i18n-attr="content:meta.descricao" content="Calculadora do custo mensal de três arquiteturas de dados e machine learning na AWS, com os preços de lista da Price List API. Dá para trocar qualquer premissa.">
+<script>(function(h){var l;try{var q=new URLSearchParams(location.search).get("lang");if(q==="en"||q==="pt"||q==="pt-BR"){l=q==="en"?"en":"pt-BR";localStorage.setItem("lang",l)}}catch(e){}try{l=l||localStorage.getItem("lang")}catch(e){}if(l==="en")h.lang="en";h.classList.add("i18n-pending");setTimeout(function(){h.classList.remove("i18n-pending")},3000)})(document.documentElement)</script>
+<link rel="canonical" href="https://gabrielricardo1.github.io/cloud-sagemaker-fabric/projects/01-architecture-budget/calculator/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:title" content="Calculadora de custo de arquitetura na AWS">
+<meta property="og:description" content="Calculadora do custo mensal de três arquiteturas de dados e machine learning na AWS, com os preços de lista da Price List API. Dá para trocar qualquer premissa.">
+<meta property="og:url" content="https://gabrielricardo1.github.io/cloud-sagemaker-fabric/projects/01-architecture-budget/calculator/">
+<meta property="og:image" content="https://gabrielricardo1.github.io/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Portfólio de Gabriel Couto Ricardo">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='32' fill='%2312161e'/%3E%3Ccircle cx='32' cy='32' r='27' fill='none' stroke='%23d4b06a' stroke-width='1.5'/%3E%3Ctext x='32' y='41.5' text-anchor='middle' font-family='Georgia, serif' font-size='25' letter-spacing='-1' fill='%23f4f1ea'%3EG%3Ctspan fill='%23d4b06a'%3ER%3C/tspan%3E%3C/text%3E%3C/svg%3E">
+<link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-.viz-root {
+/* Frame from the portfolio (gabrielricardo1.github.io): paper, ink and brass, Newsreader and Geist.
+   The fonts are cut to what the page uses; fonts/OFL.txt has the license. */
+@font-face { font-family: Newsreader; src: url(fonts/newsreader.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: Newsreader; src: url(fonts/newsreader-italic-r.woff2) format("woff2"); font-weight: 200 800; font-style: italic; font-display: swap; unicode-range: U+47, U+52; }
+@font-face { font-family: Geist; src: url(fonts/geist.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Geist Mono"; src: url(fonts/geist-mono-lang.woff2) format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+20, U+2D, U+42, U+45, U+4E, U+50, U+52, U+54, U+7C; }
+/* system fonts with the metrics of the two above, so the text does not move when they arrive */
+@font-face { font-family: "Newsreader fallback"; src: local("Georgia"); size-adjust: 101.92%; ascent-override: 72.61%; descent-override: 26.49%; line-gap-override: 0%; }
+@font-face { font-family: "Geist fallback"; src: local("Arial"), local("ArialMT"); size-adjust: 101.69%; ascent-override: 99.32%; descent-override: 29.5%; line-gap-override: 0%; }
+:root {
   color-scheme: light;
-  --surface-0: #f6f6f4;
-  --surface-1: #ffffff;
-  --border: #e3e3e0;
-  --text-primary: #191919;
-  --text-secondary: #666666;
-  --accent: #1b64be;
-  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894;
-  --series-4: #f2a600; --series-5: #ee7fac; --series-6: #008a17;
-  --warn-bg: #fff4d6; --warn-text: #7a5200;
-}
-@media (prefers-color-scheme: dark) {
-  :root:where(:not([data-theme="light"])) .viz-root {
-    color-scheme: dark;
-    --surface-0: #111111; --surface-1: #191919; --border: #2e2e2e;
-    --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #6aabf1;
-    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888;
-    --series-4: #d28e05; --series-5: #e24d8b; --series-6: #0aac23;
-    --warn-bg: #3a2e10; --warn-text: #f2c46b;
-  }
+  --papel: #f4f1ea; --papel-2: #ece7dc; --papel-3: #e3ddcf; --branco: #fbfaf6;
+  --tinta: #12161e; --tinta-2: #2d333e; --tinta-3: #5a606c; --linha: #d9d2c3; --linha-forte: #bdb4a2;
+  --latao: #b08433; --latao-texto: #7a5a1a; --latao-claro: #d4b06a;
+  --serif: Newsreader, "Newsreader fallback", Georgia, serif;
+  --sans: Geist, "Geist fallback", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Geist Mono", ui-monospace, Consolas, monospace;
 }
 * { box-sizing: border-box; }
-body { margin: 0; }
-.viz-root {
-  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  background: var(--surface-0); color: var(--text-primary); min-height: 100vh;
-}
-.page { max-width: 1180px; margin: 0 auto; padding: 28px 20px 48px; }
-h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.01em; }
-.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
-.lang-switch { display: flex; align-items: center; gap: 2px; flex-shrink: 0; font-size: 13px; color: var(--text-secondary); }
-.lang-switch button {
-  font: inherit; color: var(--text-secondary); background: none; cursor: pointer;
-  border: 1px solid transparent; border-radius: 6px; padding: 4px 8px;
-}
-.lang-switch button:hover { color: var(--accent); }
-.lang-switch button[aria-pressed="true"] { color: var(--accent); background: var(--surface-1); border-color: var(--border); font-weight: 600; }
-.lang-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+body { margin: 0; background: var(--papel); color: var(--tinta-2); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
 .i18n-pending body { visibility: hidden; }
-.sub { color: var(--text-secondary); margin: 0 0 22px; max-width: 760px; }
-.sub a { color: var(--accent); }
+.viz-root { background: var(--surface-0); color: var(--text-primary); min-height: 100vh; display: flex; flex-direction: column; }
+.wrap { width: 100%; max-width: 1180px; margin: 0 auto; padding-inline: 20px; }
+a { color: var(--latao-texto); text-underline-offset: .2em; text-decoration-thickness: 1px; }
+a:hover { color: var(--tinta); }
+:focus-visible { outline: 2px solid var(--latao); outline-offset: 2px; border-radius: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* top bar: back to the portfolio on the left, language on the right */
+.topo { border-bottom: 1px solid var(--linha); }
+.topo .wrap { display: flex; align-items: center; gap: 12px; min-height: 64px; }
+.marca { display: flex; align-items: center; gap: 12px; min-height: 44px; margin-right: auto; min-width: 0; color: var(--tinta); text-decoration: none; }
+.mono-gr {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px;
+  border: 1px solid var(--tinta); border-radius: 50%; font: 420 1rem/1 var(--serif); letter-spacing: -.04em;
+  transition: background .3s, color .3s;
+}
+.mono-gr i { color: var(--latao-texto); transition: color .3s; }
+.marca:hover { color: var(--tinta); }
+.marca:hover .mono-gr { background: var(--tinta); color: var(--papel); }
+.marca:hover .mono-gr i { color: var(--latao-claro); }
+.curso { font-size: 14px; font-weight: 500; line-height: 1.3; letter-spacing: -.005em; }
+.marca:hover .curso { text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px; }
+.lang { display: flex; align-items: center; flex: none; font: 500 12px/1 var(--mono); letter-spacing: .06em; color: var(--linha-forte); margin-right: -6px; }
+.lang button { position: relative; min-height: 38px; min-width: 36px; padding: 0 6px; border: 0; background: none; color: var(--tinta-3); font: inherit; letter-spacing: inherit; cursor: pointer; }
+.lang button:hover { color: var(--tinta); }
+/* the active language follows <html lang>, so it is right on the first paint */
+html:not([lang="en"]) .lang [data-lang="pt-BR"], html[lang="en"] .lang [data-lang="en"] { color: var(--tinta); font-weight: 600; }
+html:not([lang="en"]) .lang [data-lang="pt-BR"]::after, html[lang="en"] .lang [data-lang="en"]::after {
+  content: ""; position: absolute; left: 50%; bottom: 6px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--latao);
+}
+@media (max-width: 480px) { .curso { font-size: 13px; } .topo .wrap { gap: 8px; } .marca { gap: 10px; } }
+
+.page { flex: 1; padding-block: 30px 40px; }
+h1 { font: 420 clamp(1.9rem, 1.4rem + 1.6vw, 2.6rem)/1.08 var(--serif); letter-spacing: -.018em; color: var(--tinta); margin: 0 0 12px; text-wrap: balance; }
+h2 { font: 450 1.25rem/1.2 var(--serif); letter-spacing: -.01em; color: var(--tinta); margin: 0 0 10px; }
+
+/* wide table: shadow on the side that still has columns to show */
+.table-scroll {
+  position: relative; overflow-x: auto;
+  background:
+    linear-gradient(to right, var(--surface-1) 30%, rgba(251, 250, 246, 0)) left / 32px 100% no-repeat local,
+    linear-gradient(to left, var(--surface-1) 30%, rgba(251, 250, 246, 0)) right / 32px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgba(18, 22, 30, .22), rgba(18, 22, 30, 0)) left / 14px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgba(18, 22, 30, .22), rgba(18, 22, 30, 0)) right / 14px 100% no-repeat scroll;
+}
+/* phone: one block per row, each number with its column name */
+@media (max-width: 600px) {
+  table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  table.stack, table.stack tbody, table.stack tr, table.stack td { display: block; width: 100%; }
+  table.stack tr { padding: 10px 0; border-bottom: 1px solid var(--border); }
+  table.stack td { border: 0; padding: 3px 0; min-width: 0; }
+  table.stack td:first-child { font-size: 15px; color: var(--tinta); padding-bottom: 6px; }
+  table.stack td.n { display: flex; justify-content: space-between; gap: 16px; }
+  table.stack td.n:empty { display: none; }
+  table.stack td[data-label]::before { content: attr(data-label); color: var(--text-secondary); font-size: 12.5px; text-align: left; white-space: normal; }
+}
+
+.rodape { border-top: 1px solid var(--linha); }
+.rodape .wrap { padding-block: 20px 32px; }
+.footer { color: var(--text-secondary); font-size: 12.5px; margin: 0; max-width: 900px; }
+.assinatura { margin: 12px 0 0; font-size: 13px; color: var(--tinta-2); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.viz-root {
+  --surface-0: var(--papel);
+  --surface-1: var(--branco);
+  --border: var(--linha);
+  --text-primary: var(--tinta);
+  --text-secondary: var(--tinta-3);
+  --accent: var(--latao-texto);
+  /* one color per layer of the architecture */
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894;
+  --series-4: #f2a600; --series-5: #ee7fac; --series-6: #008a17;
+  --warn-bg: #f6e8c6; --warn-text: #6b4c12;
+}
+.sub { color: var(--text-secondary); font-size: 16px; margin: 0 0 22px; max-width: 760px; }
 .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
 .tab {
-  border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary);
+  border: 1px solid var(--linha-forte); background: var(--surface-1); color: var(--tinta-2);
   padding: 9px 14px; border-radius: 8px; cursor: pointer; font: inherit; text-align: left;
 }
 .tab small { display: block; color: var(--text-secondary); font-size: 12px; }
-.tab[aria-selected="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.tab:hover { border-color: var(--tinta); color: var(--tinta); }
+.tab[aria-selected="true"] { background: var(--tinta); border-color: var(--tinta); color: var(--branco); }
+.tab[aria-selected="true"] small { color: #c9ccd2; }
 .context { color: var(--text-secondary); margin: 0 0 16px; max-width: 900px; }
 .controls {
   display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: end;
@@ -63,30 +135,33 @@ h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.01em; }
 }
 .controls label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-secondary); }
 select, input[type="number"] {
-  font: inherit; color: var(--text-primary); background: var(--surface-0);
-  border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px;
+  font: inherit; color: var(--text-primary); background: var(--branco);
+  border: 1px solid var(--linha-forte); border-radius: 6px; padding: 6px 8px; min-height: 34px;
 }
-input[type="number"] { width: 100%; text-align: right; }
-.grid { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 18px; align-items: start; }
+select:hover, input[type="number"]:hover { border-color: var(--tinta-3); }
+input[type="number"] { width: 100%; text-align: right; font-variant-numeric: tabular-nums; }
+.grid { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 18px; align-items: start; }
 @media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
-.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
 .assumptions fieldset { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
-.assumptions legend { font-weight: 600; font-size: 13px; margin-bottom: 6px; }
+.assumptions legend { font-weight: 600; font-size: 13px; margin-bottom: 6px; color: var(--tinta); }
 .field { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 8px; align-items: center; margin: 6px 0; }
 .field span { font-size: 13px; }
 .field em { display: block; overflow-wrap: anywhere; font-style: normal; color: var(--text-secondary); font-size: 12px; }
 .field.changed span::after { content: " (" attr(data-changed) ")"; color: var(--accent); font-size: 12px; }
 button.light {
-  font: inherit; font-size: 13px; background: none; color: var(--accent);
-  border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; cursor: pointer;
+  font: inherit; font-size: 13px; background: none; color: var(--accent); min-height: 32px;
+  border: 1px solid var(--linha-forte); border-radius: 99px; padding: 6px 12px; cursor: pointer;
 }
-.numbers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
-@media (max-width: 720px) { .numbers { grid-template-columns: repeat(2, 1fr); } }
-.number .label { font-size: 12px; color: var(--text-secondary); }
-.number .value { font-size: 24px; font-weight: 650; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+button.light:hover { border-color: var(--tinta); color: var(--tinta); }
+.numbers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+/* two per row where the column beside the assumptions is narrow, and on phones */
+@media (min-width: 861px) and (max-width: 1100px), (max-width: 720px) { .numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.number .label { font-size: 12.5px; color: var(--text-secondary); }
+.number .value { font: 420 clamp(1.35rem, 1.05rem + .7vw, 1.6rem)/1.15 var(--serif); letter-spacing: -.02em; color: var(--tinta); font-variant-numeric: tabular-nums; margin: 2px 0; }
 .number .detail { font-size: 12px; color: var(--text-secondary); }
+@media (max-width: 380px) { .card.number { padding: 14px 12px; } .number .value { font-size: 1.15rem; } }
 .warning { background: var(--warn-bg); color: var(--warn-text); border-radius: 8px; padding: 8px 12px; margin-bottom: 14px; font-size: 14px; }
-h2 { font-size: 15px; margin: 0 0 10px; }
 .bar { display: flex; height: 22px; gap: 2px; margin: 4px 0 10px; }
 .bar div { height: 100%; min-width: 2px; }
 .bar div:first-child { border-radius: 4px 0 0 4px; }
@@ -94,35 +169,41 @@ h2 { font-size: 15px; margin: 0 0 10px; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
 .legend b { font-weight: 600; font-variant-numeric: tabular-nums; }
-.scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-th { text-align: left; font-weight: 600; color: var(--text-secondary); font-size: 12px; border-bottom: 1px solid var(--border); padding: 6px 8px; }
-td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { text-align: left; font-weight: 600; color: var(--text-secondary); font-size: 12px; border-bottom: 1px solid var(--tinta); padding: 6px 8px; }
+td { padding: 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
 td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 td .svc { color: var(--text-secondary); font-size: 12px; }
 td.out { color: var(--warn-text); }
 .weight { display: inline-block; height: 6px; border-radius: 3px; vertical-align: middle; margin-right: 6px; }
 .comparison { font-size: 13.5px; color: var(--text-secondary); margin-top: 12px; }
 .comparison b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
-.footer { color: var(--text-secondary); font-size: 12.5px; margin-top: 22px; max-width: 900px; }
+@media (max-width: 600px) { table.stack td:first-child .svc { font-size: 12px; } }
 .tooltip {
   position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary);
   border: 1px solid var(--border); border-radius: 6px; padding: 6px 9px; font-size: 13px;
-  box-shadow: 0 4px 14px rgba(0,0,0,.12); display: none; z-index: 10;
+  box-shadow: 0 4px 14px rgba(18, 22, 30, .14); display: none; z-index: 10;
 }
 </style>
 </head>
 <body>
 <div class="viz-root">
-<div class="page">
-  <div class="top">
-    <h1 data-i18n="titulo">Quanto custa a arquitetura na AWS</h1>
-    <div class="lang-switch" role="group" aria-label="Idioma" data-i18n-attr="aria-label:idioma.grupo">
-      <button type="button" lang="pt-BR" data-lang="pt-BR" aria-label="Português (Brasil)" aria-pressed="true">PT-BR</button>
+<header class="topo">
+  <div class="wrap">
+    <a class="marca" href="https://gabrielricardo1.github.io/projetos/cloud-sagemaker-fabric/">
+      <span class="mono-gr" aria-hidden="true">G<i>R</i></span>
+      <span class="curso"><span class="sr" data-i18n="topo.marca">Portfólio de Gabriel Couto Ricardo:</span> <span data-i18n="topo.curso">Data science na nuvem com SageMaker e Fabric</span></span>
+    </a>
+    <div class="lang" role="group" aria-label="Idioma" data-i18n-attr="aria-label:idioma.grupo">
+      <button type="button" lang="pt-BR" data-lang="pt-BR" aria-pressed="true">PT-BR<span class="sr"> Português (Brasil)</span></button>
       <span aria-hidden="true">|</span>
-      <button type="button" lang="en" data-lang="en" aria-label="English" aria-pressed="false">EN</button>
+      <button type="button" lang="en" data-lang="en" aria-pressed="false">EN<span class="sr"> English</span></button>
     </div>
   </div>
+</header>
+
+<main class="page wrap">
+  <h1 data-i18n="titulo">Quanto custa a arquitetura na AWS</h1>
   <p class="sub" data-i18n-html="subtitulo">Três cenários de dados e machine learning, do painel de um e-commerce ao chatbot com LLM.
     Os preços são os de lista da <a href="https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json">Price List API</a> da AWS,
     publicados até <span id="prices-date"></span>. Mude qualquer premissa e o orçamento refaz a conta.</p>
@@ -170,19 +251,24 @@ td.out { color: var(--warn-text); }
       </div>
 
       <div class="card">
-        <h2 data-i18n="tabela.titulo">Item a item</h2>
-        <div class="scroll"><table>
-          <thead><tr><th data-i18n="tabela.item">Item</th><th class="n" data-i18n="tabela.quantidade">Quantidade</th><th class="n" data-i18n="tabela.preco">Preço unitário</th><th class="n" data-i18n="tabela.custo">US$ por mês</th></tr></thead>
-          <tbody id="lines"></tbody>
+        <h2 id="lines-title" data-i18n="tabela.titulo">Item a item</h2>
+        <div class="table-scroll" tabindex="0" role="region" aria-labelledby="lines-title"><table class="stack" role="table" aria-labelledby="lines-title">
+          <thead role="rowgroup"><tr role="row"><th role="columnheader" data-i18n="tabela.item">Item</th><th role="columnheader" class="n" data-i18n="tabela.quantidade">Quantidade</th><th role="columnheader" class="n" data-i18n="tabela.preco">Preço unitário</th><th role="columnheader" class="n" data-i18n="tabela.custo">US$ por mês</th></tr></thead>
+          <tbody id="lines" role="rowgroup"></tbody>
         </table></div>
       </div>
     </div>
   </div>
+</main>
 
-  <p class="footer" data-i18n-html="rodape">Preço de lista, sem impostos, sem camada gratuita e sem descontos negociados. Savings Plan aplicado só ao SageMaker,
+<footer class="rodape">
+  <div class="wrap">
+    <p class="footer" data-i18n-html="rodape">Preço de lista, sem impostos, sem camada gratuita e sem descontos negociados. Savings Plan aplicado só ao SageMaker,
     na modalidade sem pagamento adiantado, supondo compromisso do tamanho do uso. Dólar inicial: <span id="fx-source"></span>; dá para trocar acima.
     Código e premissas: <a href="https://github.com/GabrielRicardo1/cloud-sagemaker-fabric/tree/main/projects/01-architecture-budget">projeto 1 do repositório cloud-sagemaker-fabric</a>.</p>
-</div>
+    <p class="assinatura" data-i18n-html="rodape.assinatura">Gabriel Couto Ricardo · <a href="https://gabrielricardo1.github.io/">Portfólio</a> · <a href="https://www.linkedin.com/in/gabrielcoutoricardo/">LinkedIn</a> · <a href="https://github.com/GabrielRicardo1/cloud-sagemaker-fabric">Código</a></p>
+  </div>
+</footer>
 <div class="tooltip" id="tooltip"></div>
 </div>
 
@@ -349,11 +435,12 @@ function compute() {
   });
   $("comparison").innerHTML = others.join(" ");
 
-  $("lines").innerHTML = sorted.map((l) => `<tr>
-    <td><span class="weight" style="width:${l.available ? Math.max(2, 60 * l.cost / sorted[0].cost) : 0}px;background:${COLORS[l.layer]}"></span>${tr(l.item)}<div class="svc">${l.service}${l.sku ? " · SKU " + l.sku : ""}</div></td>
-    <td class="n">${num(l.quantity)} <span class="svc">${unit(l.unit)}</span></td>
-    <td class="n">${l.available ? unitPrice(l.cost / l.quantity) : ""}</td>
-    <td class="n ${l.available ? "" : "out"}">${l.available ? usd(l.cost, l.cost < 10 ? 2 : 0) : t("tabela.foraDaRegiao")}</td></tr>`).join("");
+  // data-label: column name shown beside each value on phones
+  $("lines").innerHTML = sorted.map((l) => `<tr role="row">
+    <td role="cell"><span class="weight" style="width:${l.available ? Math.max(2, 60 * l.cost / sorted[0].cost) : 0}px;background:${COLORS[l.layer]}"></span>${tr(l.item)}<div class="svc">${l.service}${l.sku ? " · SKU " + l.sku : ""}</div></td>
+    <td role="cell" class="n" data-label="${t("tabela.quantidade")}"><span>${num(l.quantity)} <span class="svc">${unit(l.unit)}</span></span></td>
+    <td role="cell" class="n" data-label="${t("tabela.preco")}">${l.available ? unitPrice(l.cost / l.quantity) : ""}</td>
+    <td role="cell" class="n ${l.available ? "" : "out"}" data-label="${t("tabela.custo")}">${l.available ? usd(l.cost, l.cost < 10 ? 2 : 0) : t("tabela.foraDaRegiao")}</td></tr>`).join("");
 }
 
 function fillStatic() {
@@ -371,6 +458,7 @@ $("reset").onclick = () => { state.overrides = {}; buildFields(); compute(); };
 window.onhashchange = () => { fromHash(); state.overrides = {}; buildTabs(); buildFields(); compute(); };
 i18n.onChange(() => { fillStatic(); buildTabs(); buildFields(); compute(); });
 fromHash(); buildTabs(); buildFields(); compute();
+i18n.ready();
 </script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 """Builds dashboard/index.html with the clean table and aggregation.js embedded.
 
-The page fetches nothing from the network besides the text dictionaries next to it:
+The page fetches nothing from the network besides the text dictionaries and the fonts next to it:
 it opens straight from disk and works the same on GitHub Pages.
 """
 import json

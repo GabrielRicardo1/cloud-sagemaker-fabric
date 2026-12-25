@@ -1,7 +1,9 @@
-// Page language: PT-BR by default, EN only when chosen (stored in localStorage "lang").
+// Page language: PT-BR by default, EN only when chosen (stored in localStorage "lang") or asked for with ?lang=en.
 // Texts live in i18n/pt-BR.js and i18n/en.js, loaded before this file.
 // In the HTML: data-i18n="key" (text), data-i18n-html="key" (with markup) and
 // data-i18n-attr="alt:key; aria-label:other" (attributes).
+// The page stays hidden (class i18n-pending, set in the <head>) until the page script draws
+// the dashboard and calls i18n.ready(), so nothing moves after the first paint.
 (function () {
   const DICTIONARIES = window.I18N || {};
   const DEFAULT = 'pt-BR';
@@ -9,7 +11,13 @@
   const root = document.documentElement;
   const listeners = [];
 
+  // ?lang=en or ?lang=pt in the address wins over the saved choice (the <head> script has saved it)
   function readChoice() {
+    try {
+      const q = new URLSearchParams(location.search).get('lang');
+      if (q === 'en') return 'en';
+      if (q === 'pt' || q === 'pt-BR') return 'pt-BR';
+    } catch (e) { /* no URLSearchParams: keep the saved choice */ }
     try {
       const v = localStorage.getItem('lang');
       return v in LOCALES ? v : DEFAULT;
@@ -61,6 +69,7 @@
     lang: () => lang,
     locale,
     onChange: (fn) => listeners.push(fn),
+    ready: () => root.classList.remove('i18n-pending'),
     number: (x, options) => new Intl.NumberFormat(locale(), options).format(x),
     date: (d, options) => new Intl.DateTimeFormat(locale(), options).format(d),
   };
@@ -72,5 +81,4 @@
 
   root.lang = lang;
   apply();
-  root.classList.remove('i18n-pending');
 })();

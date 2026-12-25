@@ -15,8 +15,8 @@ const CONFIG = {
   pages: ['template.html'],
   scripts: [],
   dynamicKeys: [],
-  // texts that are not translated: language names in the switcher
-  allowed: ['PT-BR', 'EN', 'Português (Brasil)', 'English'],
+  // texts that are not translated: language names in the switcher and the GR monogram
+  allowed: ['PT-BR', 'EN', 'Português (Brasil)', 'English', 'G', 'R'],
   differentNumbers: [],
 };
 

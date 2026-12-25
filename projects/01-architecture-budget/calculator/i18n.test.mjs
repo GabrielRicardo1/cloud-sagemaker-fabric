@@ -16,8 +16,8 @@ const CONFIG = {
   scripts: [],
   // built in the code from the AWS unit: t(`unidade.${u}`)
   dynamicKeys: ['unidade.'],
-  // text that is not translated: the language names in the switch
-  allowed: ['PT-BR', 'EN', 'Português (Brasil)', 'English'],
+  // text that is not translated: the language names in the switch and the GR monogram
+  allowed: ['PT-BR', 'EN', 'Português (Brasil)', 'English', 'G', 'R'],
   differentNumbers: [],
 };
 
