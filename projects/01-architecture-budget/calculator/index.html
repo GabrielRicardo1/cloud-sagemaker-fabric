@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n="meta.titulo">Calculadora de custo de arquitetura na AWS</title>
 <meta name="description" data-i18n-attr="content:meta.descricao" content="Calculadora do custo mensal de três arquiteturas de dados e machine learning na AWS, com os preços de lista da Price List API. Dá para trocar qualquer premissa.">
-<script>(function(h){var l;try{var q=new URLSearchParams(location.search).get("lang");if(q==="en"||q==="pt"||q==="pt-BR"){l=q==="en"?"en":"pt-BR";localStorage.setItem("lang",l)}}catch(e){}try{l=l||localStorage.getItem("lang")}catch(e){}if(l==="en")h.lang="en";h.classList.add("i18n-pending");setTimeout(function(){h.classList.remove("i18n-pending")},3000)})(document.documentElement)</script>
+<script>(function(h){var m={en:"en",pt:"pt-BR","pt-br":"pt-BR"},l=null;try{var q=(new URLSearchParams(location.search).get("lang")||"").toLowerCase();if(m.hasOwnProperty(q)){l=m[q];localStorage.setItem("lang",l)}}catch(e){}try{l=l||localStorage.getItem("lang")}catch(e){}if(l==="en"){h.lang="en";h.classList.add("i18n-pending");setTimeout(function(){h.classList.remove("i18n-pending")},1500)}})(document.documentElement)</script>
 <link rel="canonical" href="https://gabrielricardo1.github.io/cloud-sagemaker-fabric/projects/01-architecture-budget/calculator/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
@@ -134,12 +134,13 @@ h2 { font: 450 1.25rem/1.2 var(--serif); letter-spacing: -.01em; color: var(--ti
   padding: 12px 16px; margin-bottom: 18px;
 }
 .controls label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-secondary); }
-select, input[type="number"] {
+select, input.num {
   font: inherit; color: var(--text-primary); background: var(--branco);
   border: 1px solid var(--linha-forte); border-radius: 6px; padding: 6px 8px; min-height: 34px;
 }
-select:hover, input[type="number"]:hover { border-color: var(--tinta-3); }
-input[type="number"] { width: 100%; text-align: right; font-variant-numeric: tabular-nums; }
+select:hover, input.num:hover { border-color: var(--tinta-3); }
+input.num[aria-invalid="true"] { border-color: #b3261e; }
+input.num { width: 100%; text-align: right; font-variant-numeric: tabular-nums; }
 .grid { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 18px; align-items: start; }
 @media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
 .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
@@ -223,7 +224,7 @@ td.out { color: var(--warn-text); }
       </select>
     </label>
     <label><span data-i18n="controle.cambio">Dólar (R$)</span>
-      <input type="number" id="fx-rate" step="0.01" min="0" style="width:96px">
+      <input type="text" class="num" id="fx-rate" inputmode="decimal" autocomplete="off" spellcheck="false" style="width:96px">
     </label>
     <span id="options"></span>
   </div>
@@ -341,6 +342,22 @@ const usd = (x, d = 0) => Number.isFinite(x) ? x.toLocaleString(loc(), { style: 
 const brl = (x) => Number.isFinite(x) ? x.toLocaleString(loc(), { style: "currency", currency: "BRL", maximumFractionDigits: 0 }).replace(/^R\$(?=\d)/, "R$\u00a0") : "";
 const pct = (v, t) => v / t < 0.005 ? "<1%" : `${Math.round(100 * v / t)}%`;
 const num = (x) => x.toLocaleString(loc(), { maximumFractionDigits: x < 10 ? 2 : 0 });
+// input fields: shown with the language's separators (150.000 / 150,000) and read back the same way
+const fieldText = (x, digits) => Number.isFinite(x) ? x.toLocaleString(loc(), digits === undefined
+  ? { maximumFractionDigits: 6 } : { minimumFractionDigits: digits, maximumFractionDigits: digits }) : "";
+function parseField(text) {
+  let s = String(text).replace(/[\s\u00a0\u202f]/g, "");
+  if (!s) return NaN;
+  const [dec, group] = i18n.lang() === "pt-BR" ? [",", "."] : [".", ","];
+  if (s.includes(dec)) s = s.split(group).join("").replace(dec, ".");
+  else if (s.includes(group)) {
+    // groups of exactly three digits are thousands (1.500 in PT-BR, 1,500 in EN); a lone mark elsewhere is a decimal point
+    const thousands = new RegExp("^\\d{1,3}(\\" + group + "\\d{3})+$");
+    s = thousands.test(s) ? s.split(group).join("") : s.replace(group, ".");
+  }
+  return /^(\d+\.?\d*|\.\d+)$/.test(s) ? parseFloat(s) : NaN;
+}
+const markField = (inp, v) => inp.setAttribute("aria-invalid", String(inp.value.trim() !== "" && !(Number.isFinite(v) && v >= 0)));
 const unitPrice = (x) => {
   if (!Number.isFinite(x)) return "";
   const d = x >= 1 ? 2 : Math.min(8, 2 - Math.floor(Math.log10(x)) + 1);
@@ -374,15 +391,20 @@ function buildFields() {
   for (const [k, p] of Object.entries(scen.parametros)) (groups[p.grupo] ||= []).push([k, p]);
   $("fields").innerHTML = Object.entries(groups).map(([g, items]) => `<fieldset><legend>${tr(g)}</legend>` +
     items.map(([k, p]) => `<label class="field${k in state.overrides ? " changed" : ""}" data-k="${k}"><span data-changed="${t("campo.alterado")}">${tr(p.rotulo)}<em>${tr(p.unidade)}</em></span>
-      <input type="number" min="0" step="any" value="${state.overrides[k] ?? p.valor}" data-k="${k}"></label>`).join("") +
+      <input type="text" class="num" inputmode="decimal" autocomplete="off" spellcheck="false" value="${fieldText(state.overrides[k] ?? p.valor)}" data-k="${k}"></label>`).join("") +
     `</fieldset>`).join("");
-  $("fields").querySelectorAll("input").forEach((inp) => inp.oninput = () => {
-    const v = parseFloat(inp.value);
-    const dflt = scen.parametros[inp.dataset.k].valor;
-    if (Number.isFinite(v) && v >= 0 && v !== dflt) state.overrides[inp.dataset.k] = v;
-    else delete state.overrides[inp.dataset.k];
-    inp.closest(".field").classList.toggle("changed", inp.dataset.k in state.overrides);
-    compute();
+  $("fields").querySelectorAll("input").forEach((inp) => {
+    inp.oninput = () => {
+      const v = parseField(inp.value);
+      const dflt = scen.parametros[inp.dataset.k].valor;
+      markField(inp, v);
+      if (Number.isFinite(v) && v >= 0 && v !== dflt) state.overrides[inp.dataset.k] = v;
+      else delete state.overrides[inp.dataset.k];
+      inp.closest(".field").classList.toggle("changed", inp.dataset.k in state.overrides);
+      compute();
+    };
+    // on leaving the field, rewrite it with the separators of the page language
+    inp.onchange = () => { const v = parseField(inp.value); if (Number.isFinite(v) && v >= 0) inp.value = fieldText(v); };
   });
   $("options").innerHTML = Object.entries(scen.opcoes || {}).map(([k, o]) => `<label>${tr(o.rotulo)}<select data-o="${k}">` +
     Object.entries(o.escolhas).map(([v, r]) => `<option value="${v}" ${(state.overrides[k] ?? o.valor) === v ? "selected" : ""}>${tr(r)}</option>`).join("") +
@@ -450,13 +472,15 @@ function fillStatic() {
   if (PRICES.cambio) $("fx-source").textContent = `${tr(PRICES.cambio.fonte)}, ${date(PRICES.cambio.data)}`;
 }
 fillStatic();
-$("fx-rate").value = state.fx.toFixed(2);
+const showFx = () => { $("fx-rate").value = fieldText(state.fx, 2); $("fx-rate").removeAttribute("aria-invalid"); };
+showFx();
 $("region").onchange = (e) => { state.region = e.target.value; compute(); };
 $("commitment").onchange = (e) => { state.commitment = e.target.value; compute(); };
-$("fx-rate").oninput = (e) => { const v = parseFloat(e.target.value); if (v > 0) { state.fx = v; compute(); } };
+$("fx-rate").oninput = (e) => { const v = parseField(e.target.value); markField(e.target, v > 0 ? v : NaN); if (v > 0) { state.fx = v; compute(); } };
+$("fx-rate").onchange = () => { if (parseField($("fx-rate").value) > 0) showFx(); };
 $("reset").onclick = () => { state.overrides = {}; buildFields(); compute(); };
 window.onhashchange = () => { fromHash(); state.overrides = {}; buildTabs(); buildFields(); compute(); };
-i18n.onChange(() => { fillStatic(); buildTabs(); buildFields(); compute(); });
+i18n.onChange(() => { fillStatic(); showFx(); buildTabs(); buildFields(); compute(); });
 fromHash(); buildTabs(); buildFields(); compute();
 i18n.ready();
 </script>

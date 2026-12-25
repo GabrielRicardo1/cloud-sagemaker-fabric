@@ -7,7 +7,7 @@ window.I18N['en'] = {
   "language.group": "Language",
   "header.mark": "Gabriel Couto Ricardo's portfolio:",
   "header.course": "Data science in the cloud with SageMaker and Fabric",
-  "subtitle": "The table the project 9 Dataflow Gen2 hands to Power BI, prepared here in Python and drawn in the browser. Click a bar to filter the rest of the page. The data is synthetic: 100 made-up sales that come with the course material.",
+  "subtitle": "The table that the Dataflow Gen2 in project 9 delivers to Power BI, prepared here in Python and drawn in the browser. Click a bar to filter the rest of the page. The data is synthetic: 100 made-up sales that come with the course material.",
   "filter.region": "Region",
   "filter.measure": "Bars by",
   "measure.value": "Sales value",

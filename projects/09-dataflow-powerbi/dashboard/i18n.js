@@ -1,9 +1,11 @@
-// Page language: PT-BR by default, EN only when chosen (stored in localStorage "lang") or asked for with ?lang=en.
+// Page language: PT-BR by default, EN only when chosen (stored in localStorage "lang") or asked for with ?lang=en
+// (?lang= is read case-insensitively: en, pt, pt-br).
 // Texts live in i18n/pt-BR.js and i18n/en.js, loaded before this file.
 // In the HTML: data-i18n="key" (text), data-i18n-html="key" (with markup) and
 // data-i18n-attr="alt:key; aria-label:other" (attributes).
-// The page stays hidden (class i18n-pending, set in the <head>) until the page script draws
-// the dashboard and calls i18n.ready(), so nothing moves after the first paint.
+// The HTML is written in PT-BR, so a PT-BR page shows at once. Only when English is chosen does the <head>
+// script hide the page (class i18n-pending) until the page script draws it in English and calls
+// i18n.ready(), so the Portuguese text never flashes; a 1.5 s fallback shows the page if the script fails.
 (function () {
   const DICTIONARIES = window.I18N || {};
   const DEFAULT = 'pt-BR';
@@ -11,16 +13,18 @@
   const root = document.documentElement;
   const listeners = [];
 
-  // ?lang=en or ?lang=pt in the address wins over the saved choice (the <head> script has saved it)
+  const QUERY = { en: 'en', pt: 'pt-BR', 'pt-br': 'pt-BR' };
+  const own = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
+
+  // ?lang=en or ?lang=pt in the address, in any case, wins over the saved choice (the <head> script has saved it)
   function readChoice() {
     try {
-      const q = new URLSearchParams(location.search).get('lang');
-      if (q === 'en') return 'en';
-      if (q === 'pt' || q === 'pt-BR') return 'pt-BR';
+      const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase();
+      if (own(QUERY, q)) return QUERY[q];
     } catch (e) { /* no URLSearchParams: keep the saved choice */ }
     try {
       const v = localStorage.getItem('lang');
-      return v in LOCALES ? v : DEFAULT;
+      return own(LOCALES, v) ? v : DEFAULT;
     } catch (e) {
       return DEFAULT;
     }
@@ -52,7 +56,7 @@
   }
 
   function set(next) {
-    if (!(next in LOCALES) || next === lang) return;
+    if (!own(LOCALES, next) || next === lang) return;
     lang = next;
     try { localStorage.setItem('lang', next); } catch (e) { /* private mode: this page only */ }
     root.lang = next;
