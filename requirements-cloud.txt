@@ -1,3 +1,3 @@
 # SageMaker SDK: only needed to run the part of the course that goes to AWS (not needed for the tests)
 # the code follows the 2.x SDK API, the same one used in the course
-sagemaker>=2.200,<3
+sagemaker>=3.33.0,<4
